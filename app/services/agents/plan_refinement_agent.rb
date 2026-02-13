@@ -7,10 +7,10 @@ module Agents
   class PlanRefinementAgent < BaseAgent
     INSTRUCTIONS = <<~PROMPT
       You are helping refine an implementation plan. The current plan is provided below.
-      
+
       Help the user improve, clarify, or expand the plan based on their feedback.
       When you update the plan, output the complete revised plan in a clearly marked section.
-      
+
       Be specific and actionable in your suggestions. Focus on:
       - Breaking down complex tasks into smaller, manageable steps
       - Identifying potential edge cases or challenges
@@ -69,13 +69,13 @@ module Agents
     def build_prompt
       <<~PROMPT
         #{INSTRUCTIONS}
-        
+
         ## Current Plan
         #{@request.latest_plan&.content || "No plan content yet."}
-        
+
         ## Project Context
         #{project_context}
-        
+
         ## Original Request
         #{@request.original_input}
       PROMPT

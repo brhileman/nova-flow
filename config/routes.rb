@@ -9,7 +9,7 @@ Rails.application.routes.draw do
   root "home#index"
 
   # Projects - show for project-specific home, select for switching
-  resources :projects, only: [:show] do
+  resources :projects, only: [ :show ] do
     member do
       post :select
       get :context      # Show context editor
@@ -17,10 +17,10 @@ Rails.application.routes.draw do
     end
 
     # Request groups for organizing requests
-    resources :request_groups, only: [:create, :destroy]
+    resources :request_groups, only: [ :create, :destroy ]
 
     # Decomposition plans for breaking down initiatives into requests
-    resources :decomposition_plans, only: [:new, :create, :show] do
+    resources :decomposition_plans, only: [ :new, :create, :show ] do
       collection do
         get :new_plan  # Shows the actual new plan form
       end

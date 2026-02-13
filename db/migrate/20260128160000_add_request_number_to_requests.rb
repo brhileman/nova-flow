@@ -5,7 +5,7 @@ class AddRequestNumberToRequests < ActiveRecord::Migration[8.0]
     add_column :requests, :request_number, :integer
 
     # Add unique index scoped to project
-    add_index :requests, [:project_id, :request_number], unique: true
+    add_index :requests, [ :project_id, :request_number ], unique: true
 
     # Backfill existing requests with sequential numbers per project
     reversible do |dir|

@@ -2,7 +2,7 @@
 
 class TechnicalGuidancesController < ApplicationController
   before_action :set_request
-  before_action :set_or_build_technical_guidance, only: [:followup, :poll, :update_plan]
+  before_action :set_or_build_technical_guidance, only: [ :followup, :poll, :update_plan ]
 
   # POST /requests/:request_id/technical_guidance/generate
   # Creates the TechnicalGuidance record and launches the TechnicalPlanningAgent

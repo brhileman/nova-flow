@@ -2,7 +2,7 @@
 
 class RequestGroupsController < ApplicationController
   before_action :set_project
-  before_action :set_request_group, only: [:destroy]
+  before_action :set_request_group, only: [ :destroy ]
 
   # POST /projects/:project_id/request_groups
   def create

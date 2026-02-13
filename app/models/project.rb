@@ -20,6 +20,6 @@ class Project < ApplicationRecord
 
   # Get team members as array
   def team_members
-    [pm, designer, dev].compact
+    [ pm, designer, dev ].compact
   end
 end

@@ -21,9 +21,9 @@ class MigrateFigmaUrlToFigmaLinks < ActiveRecord::Migration[8.1]
     execute <<-SQL
       UPDATE design_guidances
       SET figma_url = (
-        SELECT url FROM figma_links 
-        WHERE figma_links.design_guidance_id = design_guidances.id 
-        ORDER BY position ASC 
+        SELECT url FROM figma_links#{' '}
+        WHERE figma_links.design_guidance_id = design_guidances.id#{' '}
+        ORDER BY position ASC#{' '}
         LIMIT 1
       )
     SQL

@@ -5,7 +5,7 @@ module Agents
     class ProjectNotConfiguredError < StandardError; end
 
     INSTRUCTIONS = <<~PROMPT
-      You are a planning decomposition agent. Your job is to break down high-level initiatives, 
+      You are a planning decomposition agent. Your job is to break down high-level initiatives,#{' '}
       epics, or project ideas into specific, actionable requests that can be implemented individually.
 
       CRITICAL RULES:

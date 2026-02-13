@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ProjectsController < ApplicationController
-  before_action :set_project, only: [:show, :select, :context]
+  before_action :set_project, only: [ :show, :select, :context ]
 
   def show
     @requests = @project.requests

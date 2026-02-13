@@ -45,7 +45,7 @@ class DesignGuidancesController < ApplicationController
     params.require(:design_guidance).permit(
       :specifications,
       images: [],
-      figma_links_attributes: [:id, :url, :description, :position, :_destroy]
+      figma_links_attributes: [ :id, :url, :description, :position, :_destroy ]
     )
   end
 end

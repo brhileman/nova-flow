@@ -7,7 +7,7 @@ class Approval < ApplicationRecord
   belongs_to :user
 
   validates :phase, presence: true, inclusion: { in: PHASES }
-  validates :user_id, uniqueness: { scope: [:request_id, :phase], message: "has already approved this phase" }
+  validates :user_id, uniqueness: { scope: [ :request_id, :phase ], message: "has already approved this phase" }
 
   # Scopes for finding approvals by phase
   scope :for_brief, -> { where(phase: "brief") }

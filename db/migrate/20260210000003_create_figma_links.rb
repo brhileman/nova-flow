@@ -11,6 +11,6 @@ class CreateFigmaLinks < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :figma_links, [:design_guidance_id, :position]
+    add_index :figma_links, [ :design_guidance_id, :position ]
   end
 end

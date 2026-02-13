@@ -11,7 +11,7 @@ class CreateApprovals < ActiveRecord::Migration[8.1]
     end
 
     # Prevent duplicate approvals: one approval per user per phase per request
-    add_index :approvals, [:request_id, :user_id, :phase], unique: true, name: "index_approvals_uniqueness"
+    add_index :approvals, [ :request_id, :user_id, :phase ], unique: true, name: "index_approvals_uniqueness"
     add_index :approvals, :phase
   end
 end

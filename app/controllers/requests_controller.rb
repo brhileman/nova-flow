@@ -78,13 +78,13 @@ class RequestsController < ApplicationController
     Rails.logger.error "[Nova Flow] Request creation failed: #{e.message}"
     respond_to do |format|
       format.html { render :new, status: :unprocessable_entity }
-      format.json { render json: { success: false, errors: [e.message] }, status: :unprocessable_entity }
+      format.json { render json: { success: false, errors: [ e.message ] }, status: :unprocessable_entity }
     end
   rescue StandardError => e
     Rails.logger.error "[Nova Flow] Unexpected error during request creation: #{e.class} - #{e.message}"
     respond_to do |format|
       format.html { redirect_to new_request_path, alert: "Failed to create request. Please try again." }
-      format.json { render json: { success: false, errors: ["An unexpected error occurred. Please try again."] }, status: :internal_server_error }
+      format.json { render json: { success: false, errors: [ "An unexpected error occurred. Please try again." ] }, status: :internal_server_error }
     end
   end
 
@@ -154,7 +154,7 @@ class RequestsController < ApplicationController
     if message.blank?
       respond_to do |format|
         format.turbo_stream { head :unprocessable_entity }
-        format.html { redirect_to request_path(@request, panel: 'comments'), alert: "Comment cannot be blank." }
+        format.html { redirect_to request_path(@request, panel: "comments"), alert: "Comment cannot be blank." }
       end
       return
     end
@@ -174,7 +174,7 @@ class RequestsController < ApplicationController
           turbo_stream.update("team_comments_list_#{@request.id}", partial: "comments_list", locals: { request: @request })
         ]
       end
-      format.html { redirect_to request_path(@request, panel: 'comments') }
+      format.html { redirect_to request_path(@request, panel: "comments") }
     end
   end
 
@@ -331,7 +331,7 @@ class RequestsController < ApplicationController
 
     # Get existing plan or create new one
     plan = @request.latest_plan || @request.plans.build(created_by: current_user)
-    
+
     # Update plan content
     if plan.new_record?
       plan.content = plan_content

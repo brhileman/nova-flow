@@ -2,7 +2,7 @@
 
 class DecompositionPlansController < ApplicationController
   before_action :set_project
-  before_action :set_decomposition_plan, only: [:show, :followup, :poll, :approve, :cancel]
+  before_action :set_decomposition_plan, only: [ :show, :followup, :poll, :approve, :cancel ]
 
   # GET /projects/:project_id/decomposition_plans/new
   # Show the plans list (intermediary screen)

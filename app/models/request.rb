@@ -111,7 +111,7 @@ class Request < ApplicationRecord
   # Check if user is on this request's team (via project assignment)
   def user_on_team?(user)
     return false unless user
-    [project.pm, project.designer, project.dev].compact.include?(user)
+    [ project.pm, project.designer, project.dev ].compact.include?(user)
   end
 
   private
