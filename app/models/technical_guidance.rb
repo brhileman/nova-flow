@@ -6,9 +6,29 @@ class TechnicalGuidance < ApplicationRecord
 
   validates :request, uniqueness: true
 
-  # Check if guidance has been provided
+  # Status values
+  STATUSES = %w[empty generating needs_clarification ready].freeze
+
+  # Status helpers
+  def empty_status?
+    status == "empty"
+  end
+
+  def generating?
+    status == "generating"
+  end
+
+  def needs_clarification?
+    status == "needs_clarification"
+  end
+
+  def ready?
+    status == "ready"
+  end
+
+  # Check if a plan has been provided (used by ExecutionAgent)
   def provided?
-    notes.present?
+    plan_content.present?
   end
 
   # Display name: prefer user name, fall back to "Unknown"

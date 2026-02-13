@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_10_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_13_000002) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -200,12 +200,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_10_000006) do
   end
 
   create_table "public.technical_guidances", force: :cascade do |t|
+    t.string "agent_id"
+    t.integer "agent_message_count_at_followup"
     t.datetime "created_at", null: false
-    t.text "notes"
+    t.text "original_prompt"
+    t.text "plan_content"
     t.bigint "request_id", null: false
+    t.string "status", default: "empty", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
+    t.index ["agent_id"], name: "index_technical_guidances_on_agent_id"
     t.index ["request_id"], name: "index_technical_guidances_on_request_id", unique: true
+    t.index ["status"], name: "index_technical_guidances_on_status"
     t.index ["user_id"], name: "index_technical_guidances_on_user_id"
   end
 

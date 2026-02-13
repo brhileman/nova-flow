@@ -136,7 +136,10 @@ class RequestsController < ApplicationController
         render turbo_stream: [
           turbo_stream.update("chat_thread_#{@request.id}", partial: "chat_thread", locals: { request: @request, conversation: @conversation }),
           turbo_stream.update("build_log_messages_#{@request.id}", partial: "build_log_messages", locals: { request: @request, conversation: @conversation }),
-          turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe)
+          turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
+          turbo_stream.replace("build_action_#{@request.id}", partial: "build_action", locals: { request: @request }),
+          turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
+          turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
         ]
       end
       format.html { redirect_to @request }
@@ -281,7 +284,10 @@ class RequestsController < ApplicationController
         render turbo_stream: [
           turbo_stream.update("chat_thread_#{@request.id}", partial: "chat_thread", locals: { request: @request, conversation: @conversation }),
           turbo_stream.update("build_log_messages_#{@request.id}", partial: "build_log_messages", locals: { request: @request, conversation: @conversation }),
-          turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe)
+          turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
+          turbo_stream.replace("build_action_#{@request.id}", partial: "build_action", locals: { request: @request }),
+          turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
+          turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
         ]
       end
       format.html { redirect_to @request }
@@ -309,15 +315,8 @@ class RequestsController < ApplicationController
     # Store the execution agent ID
     @request.update!(execution_agent_id: agent.agent_id)
 
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe)
-        ]
-      end
-      # Redirect to the build log panel so user can see the agent working
-      format.html { redirect_to request_path(@request, panel: "build"), notice: "Build started. Execution agent launched." }
-    end
+    # Redirect to the build log panel so user can see the agent working
+    redirect_to request_path(@request, panel: "build"), notice: "Build started. Execution agent launched."
   end
 
   # PATCH /requests/:id/update_plan

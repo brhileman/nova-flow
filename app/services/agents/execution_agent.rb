@@ -64,12 +64,12 @@ module Agents
         end
       end
 
-      # Include technical guidance if provided
+      # Include technical plan if provided
       if technical_guidance&.provided?
         prompt += <<~PROMPT
 
-          ## Technical Guidance
-          #{technical_guidance.notes}
+          ## Technical Plan
+          #{technical_guidance.plan_content}
         PROMPT
       end
 
@@ -128,12 +128,12 @@ module Agents
         end
       end
 
-      # Include technical guidance if provided
+      # Include technical plan if provided
       if technical_guidance&.provided?
         prompt += <<~PROMPT
 
-          ## Technical Guidance
-          #{technical_guidance.notes}
+          ## Technical Plan
+          #{technical_guidance.plan_content}
         PROMPT
       end
 

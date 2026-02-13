@@ -1,60 +1,298 @@
-<%# Technical guidance form - simple editable text area %>
-<% technical_guidance = request.technical_guidance || request.build_technical_guidance %>
+<%# Technical Plan panel - evolves through: empty, generating, needs_clarification, ready, locked %>
+<% technical_guidance = request.technical_guidance %>
 <% locked = request.in_execution_phase? %>
+<% status = technical_guidance&.status || "empty" %>
+<% agent_active = status == "generating" && technical_guidance&.agent_id.present? %>
+<% has_plan = technical_guidance&.plan_content.present? %>
 
-<div class="flex-1 flex flex-col h-full">
-  <div class="flex items-center justify-between mb-4">
-    <h2 class="text-lg font-semibold text-white">Technical Guidance</h2>
-  </div>
-  
-  <%# Locked banner when in execution phase %>
-  <% if locked %>
-    <div class="mb-4 flex items-center gap-2 px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg">
+<% if locked && has_plan %>
+  <%# ============ LOCKED STATE ============ %>
+  <div class="flex-1 flex flex-col h-full overflow-hidden">
+    <div class="flex-shrink-0 mb-4 flex items-center gap-2 px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg">
       <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
       </svg>
-      <span class="text-sm text-slate-400">Technical guidance locked — Build has started</span>
+      <span class="text-sm text-slate-400">Technical plan locked — Build has started</span>
     </div>
-    
-    <p class="text-sm text-slate-400 mb-4">
-      Technical notes and implementation guidelines that were provided for the build.
-    </p>
-    
-    <%# Read-only display when locked %>
-    <div class="flex-1 mb-4">
-      <div class="w-full h-full min-h-[300px] p-4 bg-slate-800/50 border border-slate-700 rounded-lg text-slate-300 text-sm font-mono whitespace-pre-wrap">
-        <% if technical_guidance.notes.present? %>
-          <%= technical_guidance.notes %>
+
+    <div class="flex-shrink-0 flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto">
+      <div class="prose prose-sm prose-invert max-w-none p-4 bg-slate-800 border border-slate-700 rounded-lg
+                  prose-headings:text-slate-100 prose-h1:text-xl prose-h1:font-bold prose-h1:border-b prose-h1:border-slate-700 prose-h1:pb-2 prose-h1:mb-4
+                  prose-h2:text-lg prose-h2:font-semibold prose-h2:border-b prose-h2:border-slate-700 prose-h2:pb-2 prose-h2:mt-6 prose-h2:mb-3
+                  prose-h3:text-base prose-h3:font-semibold prose-h3:mt-4 prose-h3:mb-2
+                  prose-p:text-slate-300 prose-p:my-2
+                  prose-strong:text-slate-100 prose-strong:font-semibold
+                  prose-code:text-cyan-400 prose-code:bg-slate-900 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:before:content-none prose-code:after:content-none
+                  prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-700
+                  prose-li:text-slate-300 prose-li:my-1
+                  prose-ul:my-2 prose-ol:my-2
+                  prose-hr:border-slate-700">
+        <%= render_markdown(technical_guidance.plan_content) %>
+      </div>
+    </div>
+  </div>
+
+<% elsif status == "empty" || (locked && !has_plan) %>
+  <%# ============ EMPTY STATE ============ %>
+  <div class="flex-1 flex flex-col h-full"
+       data-controller="technical-plan"
+       data-technical-plan-request-id-value="<%= request.id %>"
+       data-technical-plan-generate-url-value="<%= generate_request_technical_guidance_path(request) %>">
+
+    <div class="flex-1 flex flex-col p-2">
+      <div class="max-w-2xl mx-auto w-full flex-1 flex flex-col">
+        <%# Header %>
+        <div class="pb-4 mb-6 border-b border-slate-700">
+          <h2 class="text-lg font-semibold text-white">Generate Technical Plan</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            Generate a detailed technical implementation plan for this request.
+            The agent will analyze the codebase and produce architecture decisions,
+            data model changes, and implementation strategy.
+          </p>
+        </div>
+
+        <% if locked %>
+          <div class="flex-1 flex items-center justify-center">
+            <p class="text-sm text-slate-500 italic">No technical plan was generated for this request.</p>
+          </div>
         <% else %>
-          <span class="text-slate-500 italic">No technical guidance provided</span>
+          <%# Form state %>
+          <div data-technical-plan-target="form">
+            <label class="block text-sm font-medium text-slate-300 mb-2">
+              Specific callouts to include in the plan (optional)
+            </label>
+            <textarea data-technical-plan-target="input"
+                      placeholder="Describe the technical aspects you want the agent to plan...
+
+Examples:
+- Plan the database schema and API design for this feature
+- Figure out the best architecture approach — should we use service objects or concerns?
+- Plan the data migration strategy and rollback approach
+- Analyze the codebase and recommend the implementation approach"
+                      rows="8"
+                      class="w-full px-4 py-3 text-sm border border-slate-600 rounded-lg bg-slate-900 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 resize-none"></textarea>
+
+            <div class="flex justify-end mt-4">
+              <button type="button"
+                      data-technical-plan-target="submitBtn"
+                      data-action="click->technical-plan#generate"
+                      class="px-6 py-2.5 text-sm font-medium text-white bg-cyan-600 rounded-lg hover:bg-cyan-500 transition-colors cursor-pointer inline-flex items-center gap-2">
+                <span data-technical-plan-target="btnText">Generate Technical Plan</span>
+                <svg data-technical-plan-target="spinner" class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <%# Loading state %>
+          <div data-technical-plan-target="loading" class="hidden">
+            <div class="flex flex-col items-center justify-center py-16">
+              <div class="relative">
+                <div class="h-16 w-16 rounded-full border-4 border-slate-700"></div>
+                <div class="absolute top-0 h-16 w-16 rounded-full border-4 border-transparent border-t-cyan-500 animate-spin"></div>
+              </div>
+              <h3 class="mt-6 text-lg font-medium text-slate-200">Generating Technical Plan</h3>
+              <p data-technical-plan-target="loadingText" class="mt-2 text-sm text-slate-400 min-w-[280px] text-center" data-controller="loading-text" data-loading-text-target="text">
+                Analyzing the codebase...
+              </p>
+            </div>
+          </div>
         <% end %>
       </div>
     </div>
-  <% else %>
-  
-  <p class="text-sm text-slate-400 mb-4">
-    Add technical notes, implementation guidelines, or constraints that should be considered during the build phase. 
-    These notes will be passed to the execution agent along with the plan and design guidance.
-  </p>
-  
-  <%= form_with model: [request, technical_guidance], 
-      url: request_technical_guidance_path(request),
-      method: technical_guidance.persisted? ? :patch : :post,
-      local: true,
-      class: "flex-1 flex flex-col" do |f| %>
-    
-    <%# Technical notes textarea %>
-    <div class="flex-1 mb-4">
-      <%= f.text_area :notes, 
-          placeholder: "Enter technical notes, implementation constraints, code patterns to follow, or other guidance for the execution agent...",
-          class: "w-full h-full min-h-[300px] p-4 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm font-mono resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
+  </div>
+
+<% elsif status == "generating" %>
+  <%# ============ GENERATING STATE ============ %>
+  <div class="flex-1 flex flex-col h-full"
+       data-controller="technical-plan"
+       data-technical-plan-request-id-value="<%= request.id %>"
+       data-technical-plan-poll-url-value="<%= poll_request_technical_guidance_path(request) %>"
+       data-technical-plan-polling-active-value="true">
+
+    <div class="flex-1 flex flex-col items-center justify-center p-6">
+      <div class="max-w-md text-center">
+        <div class="relative mb-6">
+          <div class="h-16 w-16 mx-auto rounded-full border-4 border-slate-700"></div>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 h-16 w-16 rounded-full border-4 border-transparent border-t-cyan-500 animate-spin"></div>
+        </div>
+        <h2 class="text-xl font-semibold text-white mb-2">Generating Technical Plan</h2>
+        <p class="text-slate-400" data-controller="loading-text">
+          <span data-loading-text-target="text">Analyzing the codebase...</span>
+        </p>
+        <p class="mt-4 text-sm text-slate-500">
+          The agent is reading relevant files and designing the implementation approach.
+        </p>
+      </div>
     </div>
-    
-    <%# Submit button %>
-    <div>
-      <%= f.submit "Save Technical Guidance",
-          class: "w-full px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors cursor-pointer" %>
+  </div>
+
+<% elsif status == "needs_clarification" %>
+  <%# ============ NEEDS CLARIFICATION STATE ============ %>
+  <% conversation = [] %>
+  <% if technical_guidance&.agent_id %>
+    <% begin %>
+      <% client = CursorApi::Client.new %>
+      <% conv = client.get_conversation(technical_guidance.agent_id) %>
+      <% conversation = conv["messages"] || [] %>
+    <% rescue %>
+    <% end %>
+  <% end %>
+
+  <div class="flex-1 flex flex-col h-full overflow-hidden"
+       data-controller="technical-plan"
+       data-technical-plan-request-id-value="<%= request.id %>"
+       data-technical-plan-followup-url-value="<%= followup_request_technical_guidance_path(request) %>"
+       data-technical-plan-poll-url-value="<%= poll_request_technical_guidance_path(request) %>">
+
+    <div class="flex-shrink-0 flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-900/50 text-amber-400">
+        Needs input
+      </span>
     </div>
-  <% end %>
-  <% end %>
-</div>
+
+    <%# Conversation messages - scrollable %>
+    <div class="flex-1 min-h-0 overflow-y-auto mb-4 p-4 bg-slate-800 border border-slate-700 rounded-lg space-y-4"
+         data-controller="scroll-bottom" data-scroll-bottom-auto-value="true">
+      <% conversation.each do |message| %>
+        <%
+          is_user = message["type"] == "human_message"
+          is_agent = message["type"] == "assistant_message"
+          raw_text = message["text"].to_s
+          display_text = is_user ? display_message_text(raw_text) : raw_text
+        %>
+        <% if is_user || is_agent %>
+          <div class="flex <%= is_user ? 'justify-end' : 'justify-start' %>">
+            <div class="max-w-[85%] rounded-lg px-4 py-3 <%= is_user ? 'bg-cyan-600/20 border border-cyan-600/30' : 'bg-slate-700/50 border border-slate-600' %>">
+              <div class="flex items-center gap-2 mb-1">
+                <% if is_user %>
+                  <span class="text-xs font-medium text-cyan-400">You</span>
+                <% else %>
+                  <svg class="h-3.5 w-3.5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  <span class="text-xs font-medium text-purple-400">Technical Agent</span>
+                <% end %>
+              </div>
+              <div class="text-sm text-slate-300 prose prose-sm prose-invert max-w-none">
+                <%= simple_format(display_text.truncate(3000)) %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%# Chat input %>
+    <div class="flex-shrink-0 border-t border-slate-700 pt-4">
+      <div class="flex gap-2">
+        <input type="text"
+               data-technical-plan-target="followupInput"
+               placeholder="Answer the agent's questions..."
+               class="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-md text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+        <button type="button"
+                data-action="click->technical-plan#sendFollowup"
+                class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors cursor-pointer">
+          Send
+        </button>
+      </div>
+    </div>
+  </div>
+
+<% elsif status == "ready" %>
+  <%# ============ READY STATE (matches Request Plan editor layout) ============ %>
+  <div class="flex-1 flex flex-col h-full overflow-hidden"
+       data-controller="technical-plan"
+       data-technical-plan-request-id-value="<%= request.id %>"
+       data-technical-plan-update-url-value="<%= update_plan_request_technical_guidance_path(request) %>"
+       data-technical-plan-followup-url-value="<%= followup_request_technical_guidance_path(request) %>"
+       data-technical-plan-poll-url-value="<%= poll_request_technical_guidance_path(request) %>"
+       data-technical-plan-last-saved-value="<%= technical_guidance.plan_content %>">
+
+    <%# Header - fixed at top %>
+    <div class="flex-shrink-0 flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
+      <div class="flex items-center gap-3">
+        <span data-technical-plan-target="status" class="text-xs text-slate-400"></span>
+        <%# Edit/Preview toggle %>
+        <div class="flex bg-slate-800 rounded-md p-0.5">
+          <button type="button"
+                  data-technical-plan-target="previewBtn"
+                  data-action="click->technical-plan#showPreview"
+                  class="px-3 py-1 text-xs font-medium rounded transition-colors bg-slate-700 text-white">
+            Preview
+          </button>
+          <button type="button"
+                  data-technical-plan-target="editBtn"
+                  data-action="click->technical-plan#showEdit"
+                  class="px-3 py-1 text-xs font-medium rounded transition-colors text-slate-400 hover:text-white">
+            Edit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <%# Plan content - scrollable area %>
+    <div class="flex-1 min-h-0 overflow-y-auto mb-4">
+      <%# Edit mode (textarea) - hidden by default %>
+      <div data-technical-plan-target="editMode" class="hidden h-full">
+        <textarea
+          data-technical-plan-target="textarea"
+          data-action="input->technical-plan#contentChanged"
+          class="w-full h-full min-h-[300px] p-4 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm font-mono resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+          placeholder="Technical plan content..."><%= technical_guidance.plan_content %></textarea>
+      </div>
+
+      <%# Preview mode (rendered markdown) - shown by default %>
+      <div data-technical-plan-target="previewMode" class="h-full">
+        <div data-technical-plan-target="previewContent"
+             class="prose prose-sm prose-invert max-w-none p-4 bg-slate-800 border border-slate-700 rounded-lg
+                    prose-headings:text-slate-100 prose-h1:text-xl prose-h1:font-bold prose-h1:border-b prose-h1:border-slate-700 prose-h1:pb-2 prose-h1:mb-4
+                    prose-h2:text-lg prose-h2:font-semibold prose-h2:border-b prose-h2:border-slate-700 prose-h2:pb-2 prose-h2:mt-6 prose-h2:mb-3
+                    prose-h3:text-base prose-h3:font-semibold prose-h3:mt-4 prose-h3:mb-2
+                    prose-p:text-slate-300 prose-p:my-2
+                    prose-strong:text-slate-100 prose-strong:font-semibold
+                    prose-code:text-cyan-400 prose-code:bg-slate-900 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:before:content-none prose-code:after:content-none
+                    prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-700
+                    prose-li:text-slate-300 prose-li:my-1
+                    prose-ul:my-2 prose-ol:my-2
+                    prose-hr:border-slate-700">
+          <% if technical_guidance.plan_content.present? %>
+            <%= render_markdown(technical_guidance.plan_content) %>
+          <% else %>
+            <p class="text-slate-500 italic">No technical plan content yet.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <%# Agent prompt section - fixed at bottom (only in planning phase) %>
+    <% if request.plan_ready? %>
+      <div class="flex-shrink-0 border-t border-slate-700 pt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-medium text-slate-300">Chat with agent to update technical plan</h3>
+        </div>
+
+        <div class="flex gap-2">
+          <input type="text"
+                 data-technical-plan-target="followupInput"
+                 placeholder="Ask the agent to modify the technical plan..."
+                 class="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-md text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                 data-action="keydown.enter->technical-plan#sendFollowup">
+          <button type="button"
+                  data-action="click->technical-plan#sendFollowup"
+                  class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors cursor-pointer">
+            Send
+          </button>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

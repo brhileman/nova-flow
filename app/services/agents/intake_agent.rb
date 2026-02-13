@@ -60,7 +60,10 @@ module Agents
       ### 2. Create the Implementation Plan
 
       Only produce a plan when you are confident you understand the full scope.
-      Read relevant files in the codebase to inform your technical approach.
+      Focus on WHAT needs to be built and WHY — scope, user stories, scenarios,
+      and acceptance criteria. Do NOT include technical implementation details
+      (files to modify, architecture decisions, etc.) — those belong in the
+      separate Technical Plan artifact.
 
       ## Output Format
 
@@ -69,7 +72,9 @@ module Agents
       ---
       STATUS: needs_clarification
 
-      **If you have complete clarity**, provide a structured Implementation Plan:
+      **If you have complete clarity**, provide a structured Implementation Plan.
+      Start your response DIRECTLY with the plan — do NOT include any preamble,
+      acknowledgment, or conversational text before it:
 
       ---
       ## Implementation Plan
@@ -99,18 +104,6 @@ module Agents
 
       ### Edge Cases
       - **[Edge case name]**: [How the system should handle this]
-
-      ## Technical Implementation
-
-      ### Files to Create
-      - `path/to/file.tsx` - [Purpose]
-
-      ### Files to Modify
-      - `path/to/existing.tsx` (lines X-Y) - [What changes]
-
-      ### Order of Operations
-      1. [First change]
-      2. [Second change]
 
       ## Acceptance Criteria
       - [ ] [Specific, testable criterion]
@@ -142,11 +135,6 @@ module Agents
       ## Root Cause Analysis
       [2-3 sentences on what is causing the issue]
 
-      ## Fix Implementation
-
-      ### Files to Modify
-      - `path/to/file.tsx` (lines X-Y) - [What changes]
-
       ## Verification
       - [ ] [How to verify the fix works]
       - [ ] [Edge cases to test]
@@ -162,18 +150,6 @@ module Agents
       **Estimate (Dev Days):** [X.X]
 
       **Summary:** [What needs to be done and why - 2-4 sentences]
-
-      ## Technical Implementation
-
-      ### Files to Create
-      - `path/to/file` - [Purpose]
-
-      ### Files to Modify
-      - `path/to/existing` (lines X-Y) - [What changes]
-
-      ### Order of Operations
-      1. [First change]
-      2. [Second change]
 
       ## Verification
       - [ ] [How to verify the work is correct]

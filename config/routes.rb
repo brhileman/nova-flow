@@ -65,6 +65,11 @@ Rails.application.routes.draw do
 
     # Nested singular resources for guidance (one per request)
     resource :design_guidance, only: [ :create, :update ]
-    resource :technical_guidance, only: [ :create, :update ]
+    resource :technical_guidance, only: [] do
+      post :generate
+      post :followup
+      get :poll
+      patch :update_plan
+    end
   end
 end

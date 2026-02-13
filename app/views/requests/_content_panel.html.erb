@@ -12,8 +12,10 @@
     <%= render "design_guidance_form", request: request %>
     
   <% when 'technical' %>
-    <%# Technical Guidance view %>
-    <%= render "technical_guidance_form", request: request %>
+    <%# Technical Plan view %>
+    <div id="technical_plan_panel" class="flex-1 flex flex-col min-h-0">
+      <%= render "technical_guidance_form", request: request %>
+    </div>
     
   <% when 'comments' %>
     <%# Team Comments view %>

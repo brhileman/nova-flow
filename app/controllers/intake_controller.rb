@@ -149,6 +149,11 @@ class IntakeController < ApplicationController
 
     content = last_assistant_msg["text"] || ""
 
+    # Strip any preamble text before the plan heading
+    # (e.g., "Thank you for the clarification! I now have a complete understanding...")
+    plan_start = content.index("## Implementation Plan")
+    content = content[plan_start..] if plan_start
+
     # Remove status markers and return the plan content
     content
       .gsub(/---\s*STATUS:\s*clarified\s*$/i, "")

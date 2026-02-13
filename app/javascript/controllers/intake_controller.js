@@ -226,6 +226,7 @@ export default class extends Controller {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Accept": "application/json",
           "X-CSRF-Token": this.csrfToken
         },
         body: JSON.stringify({
