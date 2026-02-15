@@ -12,8 +12,8 @@
   # Determine execution status
   execution_status = if req.execution.nil?
     :not_started
-  elsif req.status == "completed"
-    :completed
+  elsif req.post_execution?
+    :post_execution
   else
     :in_progress
   end

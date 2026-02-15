@@ -21,38 +21,54 @@
     <% end %>
   </div>
 
-  <%# Bottom section - Action CTA and/or Message Input %>
+  <%# Bottom section - Status Banner and/or Message Input %>
   <div class="border-t border-slate-700 bg-slate-900">
-    <% if req.status == "completed" %>
+    <% if req.merged? %>
       <div class="px-5 py-3 bg-emerald-900/30">
         <div class="flex items-center gap-2">
           <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p class="text-sm font-medium text-emerald-400">Request completed</p>
+          <p class="text-sm font-medium text-emerald-400">Pull request merged</p>
+        </div>
+      </div>
+    <% elsif req.closed? %>
+      <div class="px-5 py-3 bg-slate-800/50">
+        <div class="flex items-center gap-2">
+          <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          <p class="text-sm font-medium text-slate-400">Pull request closed</p>
+        </div>
+      </div>
+    <% elsif req.changes_requested? %>
+      <div class="px-5 py-3 bg-orange-900/30">
+        <div class="flex items-center gap-2">
+          <svg class="h-4 w-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <p class="text-sm font-medium text-orange-400">Changes requested</p>
         </div>
       </div>
     <% end %>
 
-    <%# Message Input - shown unless completed %>
-    <% unless req.status == "completed" %>
-      <div class="px-4 pt-3 pb-2">
-        <%= form_with url: comment_request_path(req),
-                      method: :post,
-                      data: { turbo_stream: true, controller: "form", action: "turbo:submit-start->form#disable turbo:submit-end->form#enable" } do |f| %>
-          <%# Hidden field for the message since we're using the shared partial textarea %>
-          <%= render "shared/chat_input",
-            placeholder: "Send message to agent...",
-            textarea_name: "message",
-            textarea_data: {
-              chat_target: "input",
-              controller: "auto-resize",
-              action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
-            },
-            send_type: "submit",
-            send_data: { form_target: "submit" } %>
-        <% end %>
-      </div>
-    <% end %>
+    <%# Message Input - always shown so user can send follow-ups %>
+    <div class="px-4 pt-3 pb-2">
+      <%= form_with url: comment_request_path(req),
+                    method: :post,
+                    data: { turbo_stream: true, controller: "form", action: "turbo:submit-start->form#disable turbo:submit-end->form#enable" } do |f| %>
+        <%# Hidden field for the message since we're using the shared partial textarea %>
+        <%= render "shared/chat_input",
+          placeholder: "Send message to agent...",
+          textarea_name: "message",
+          textarea_data: {
+            chat_target: "input",
+            controller: "auto-resize",
+            action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
+          },
+          send_type: "submit",
+          send_data: { form_target: "submit" } %>
+      <% end %>
+    </div>
   </div>
 </div>

@@ -27,19 +27,37 @@
     <%= render "message", message: message %>
   <% end %>
   
-  <%# Completed banner %>
-  <% if request.completed? %>
-    <div class="bg-emerald-900/30 border border-emerald-700/50 rounded-lg p-4 mt-4">
+  <%# Post-execution status banner %>
+  <% if request.post_execution? %>
+    <%
+      banner = case request.status
+      when "merged"
+        { bg: "bg-emerald-900/30", border: "border-emerald-700/50", icon_color: "text-emerald-400", text_color: "text-emerald-400", sub_color: "text-emerald-300/70", label: "Pull request merged", sub: nil }
+      when "closed"
+        { bg: "bg-slate-800/50", border: "border-slate-700/50", icon_color: "text-slate-400", text_color: "text-slate-400", sub_color: "text-slate-400/70", label: "Pull request closed", sub: nil }
+      when "changes_requested"
+        { bg: "bg-orange-900/30", border: "border-orange-700/50", icon_color: "text-orange-400", text_color: "text-orange-400", sub_color: "text-orange-300/70", label: "Changes requested", sub: "A reviewer has requested changes on the pull request." }
+      else
+        { bg: "bg-cyan-900/30", border: "border-cyan-700/50", icon_color: "text-cyan-400", text_color: "text-cyan-400", sub_color: "text-cyan-300/70", label: "Build completed", sub: request.execution&.pr_url.present? ? "Pull request created and ready for review." : nil }
+      end
+    %>
+    <div class="<%= banner[:bg] %> border <%= banner[:border] %> rounded-lg p-4 mt-4">
       <div class="flex items-center gap-2">
-        <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        <svg class="w-5 h-5 <%= banner[:icon_color] %>" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <% if request.merged? %>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <% elsif request.closed? %>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          <% elsif request.changes_requested? %>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          <% else %>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <% end %>
         </svg>
-        <p class="text-sm font-medium text-emerald-400">Build completed successfully</p>
+        <p class="text-sm font-medium <%= banner[:text_color] %>"><%= banner[:label] %></p>
       </div>
-      <% if request.execution&.pr_url.present? %>
-        <p class="text-sm text-emerald-300/70 mt-1">
-          Pull request created and ready for review.
-        </p>
+      <% if banner[:sub].present? %>
+        <p class="text-sm <%= banner[:sub_color] %> mt-1"><%= banner[:sub] %></p>
       <% end %>
     </div>
   <% end %>

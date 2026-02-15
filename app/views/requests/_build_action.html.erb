@@ -1,15 +1,34 @@
-<%# Build action button - shows Build / Building... / View PR based on request status %>
+<%# Build action button - shows Build / Building... / PR card based on request status %>
 <%# Wrapped in Turbo-replaceable div so polling can update it when build completes %>
 <div id="build_action_<%= request.id %>" class="border-t border-slate-700 pt-4">
-  <% if request.completed? && request.execution&.pr_url.present? %>
+  <% if request.post_execution? && request.execution&.pr_url.present? %>
     <%# Compact PR card replaces the old button + badge stack %>
     <%= render partial: "requests/pr_status_badge", locals: { execution: request.execution, request: request, compact: true } %>
-  <% elsif request.completed? %>
-    <div class="flex items-center justify-center gap-2 w-full px-4 py-2 bg-emerald-600/50 text-emerald-200 rounded-md font-medium text-sm">
-      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-      </svg>
-      Build Complete
+  <% elsif request.post_execution? %>
+    <%
+      banner_config = case request.status
+      when "merged" then { bg: "bg-emerald-600/50", text: "text-emerald-200", label: "Merged" }
+      when "closed" then { bg: "bg-slate-600/50", text: "text-slate-300", label: "Closed" }
+      when "changes_requested" then { bg: "bg-orange-600/50", text: "text-orange-200", label: "Changes Requested" }
+      else { bg: "bg-cyan-600/50", text: "text-cyan-200", label: "In Review" }
+      end
+    %>
+    <div class="flex items-center justify-center gap-2 w-full px-4 py-2 <%= banner_config[:bg] %> <%= banner_config[:text] %> rounded-md font-medium text-sm">
+      <% if request.merged? %>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+      <% elsif request.changes_requested? %>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      <% else %>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+      <% end %>
+      <%= banner_config[:label] %>
     </div>
   <% elsif request.execution_in_progress? %>
     <div class="flex items-center justify-center gap-2 w-full px-4 py-2 bg-slate-600 text-slate-300 rounded-md font-medium text-sm">

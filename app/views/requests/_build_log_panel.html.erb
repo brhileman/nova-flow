@@ -6,14 +6,19 @@
   <%# Header - fixed at top, uses partial for Turbo Stream updates %>
   <%= render "build_log_header", request: request %>
   
-  <%# Messages area - scrollable %>
-  <div id="build_log_messages_<%= request.id %>" 
-       class="flex-1 min-h-0 overflow-y-auto mb-4 space-y-4"
-       data-action="turbo:before-stream-render->build-log#messagesUpdated">
-    <%= render "build_log_messages", request: request, conversation: conversation %>
+  <%# Messages area - scrollable wrapper %>
+  <div class="flex-1 min-h-0 overflow-y-auto mb-4 space-y-4"
+       data-build-log-target="scrollContainer">
+    <%# Messages content - Turbo Stream target (inner HTML gets replaced on updates) %>
+    <div id="build_log_messages_<%= request.id %>">
+      <%= render "build_log_messages", request: request, conversation: conversation %>
+    </div>
     
-    <%# Typing indicator - shown when waiting for agent response %>
-    <div data-build-log-target="typingIndicator" class="hidden">
+    <%# Typing indicator - OUTSIDE the Turbo target so it persists across updates.
+        Visible by default when agent is actively working and there are messages
+        (the empty-state spinner handles the "no messages yet" case). %>
+    <div data-build-log-target="typingIndicator"
+         class="<%= (request.execution_in_progress? && conversation.present?) ? '' : 'hidden' %>">
       <div class="flex justify-start">
         <div class="max-w-[85%]">
           <div class="flex items-end gap-2">
@@ -36,8 +41,8 @@
     </div>
   </div>
   
-  <%# Input section - fixed at bottom, during execution or after completion %>
-  <% if request.execution_in_progress? || request.completed? %>
+  <%# Input section - fixed at bottom, during execution or after review %>
+  <% if request.execution_in_progress? || request.post_execution? %>
     <div class="flex-shrink-0 border-t border-slate-700 pt-4 pb-2 px-[15px]">
       <h3 class="text-sm font-medium text-slate-300 mb-2">
         <%= request.execution_in_progress? ? "Send feedback to agent" : "Request changes" %>

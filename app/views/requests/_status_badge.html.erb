@@ -5,8 +5,14 @@
     "bg-purple-900/50 text-purple-400"
   when "execution_in_progress"
     "bg-amber-900/50 text-amber-400"
-  when "completed"
+  when "in_review"
+    "bg-cyan-900/50 text-cyan-400"
+  when "changes_requested"
+    "bg-orange-900/50 text-orange-400"
+  when "merged"
     "bg-emerald-900/50 text-emerald-400"
+  when "closed"
+    "bg-slate-700 text-slate-400"
   else
     "bg-slate-700 text-slate-300"
   end
@@ -14,8 +20,11 @@
   # Human-readable label
   label = case status
   when "plan_ready" then "Planning"
-  when "execution_in_progress" then "Execution"
-  when "completed" then "Completed"
+  when "execution_in_progress" then "Building"
+  when "in_review" then "In Review"
+  when "changes_requested" then "Changes Requested"
+  when "merged" then "Merged"
+  when "closed" then "Closed"
   else status.humanize
   end
 %>
@@ -28,9 +37,22 @@
       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
     </svg>
-  <% elsif status == "completed" %>
+  <% elsif status == "in_review" %>
+    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+  <% elsif status == "changes_requested" %>
+    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+    </svg>
+  <% elsif status == "merged" %>
     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+  <% elsif status == "closed" %>
+    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
     </svg>
   <% end %>
   <%= label %>

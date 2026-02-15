@@ -127,14 +127,14 @@ class RequestsController < ApplicationController
       else
         Rails.logger.warn "[Nova Flow] No planning agent for request #{@request.id} — follow-up message not sent"
       end
-    elsif (@request.execution_in_progress? || @request.completed?) && @request.execution_agent_id.present?
-      # Use execution agent (during execution or for follow-up changes after completion)
+    elsif (@request.execution_in_progress? || @request.post_execution?) && @request.execution_agent_id.present?
+      # Use execution agent (during execution or for follow-up changes after review)
       begin
         agent = Agents::ExecutionAgent.new(@request)
         agent.followup(message)
-        # If completed, transition back to in_progress since agent is working again
-        if @request.completed?
-          @request.update!(status: "execution_in_progress")
+        # If post-execution, transition back to in_progress since agent is working again
+        if @request.post_execution? && @request.may_restart_execution?
+          @request.restart_execution!
         end
       rescue StandardError => e
         Rails.logger.error "[Nova Flow] Failed to send followup to execution agent: #{e.message}"
@@ -402,9 +402,9 @@ class RequestsController < ApplicationController
         agent = Agents::ExecutionAgent.new(@request)
         agent.followup(message)
 
-        # If completed, transition back to in_progress since agent is working again
-        if @request.completed?
-          @request.update!(status: "execution_in_progress")
+        # If post-execution, transition back to in_progress since agent is working again
+        if @request.post_execution? && @request.may_restart_execution?
+          @request.restart_execution!
         end
       end
 

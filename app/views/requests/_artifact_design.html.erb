@@ -10,7 +10,7 @@
   req = local_assigns[:request] || @request
   guidance = req.design_guidance
   is_required = req.requires_design_input?
-  locked = req.in_execution_phase?
+  locked = !req.in_planning_phase?
   
   # Determine status
   status = if locked

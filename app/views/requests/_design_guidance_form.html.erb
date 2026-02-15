@@ -1,6 +1,6 @@
 <%# Design guidance form with auto-save for specs, figma links, and images %>
 <% design_guidance = request.design_guidance || request.build_design_guidance %>
-<% locked = request.in_execution_phase? %>
+<% locked = !request.in_planning_phase? %>
 
 <div class="flex-1 flex flex-col h-full">
   <div class="flex items-center justify-between mb-4">

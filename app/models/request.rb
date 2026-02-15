@@ -26,7 +26,7 @@ class Request < ApplicationRecord
   scope :created_by_user, ->(user) { where(created_by: user) }
   scope :by_status, ->(status) { where(status: status) }
   scope :by_phase, ->(phase) { where("status LIKE ?", "#{phase}%") }
-  scope :in_review, -> { where(status: "plan_ready") }
+  scope :in_review, -> { where(status: %w[in_review changes_requested]) }
   scope :ordered_by_position, -> { order(created_at: :desc) }
   scope :in_group, ->(group) { where(request_group: group) }
   scope :ungrouped, -> { where(request_group_id: nil) }
@@ -42,54 +42,108 @@ class Request < ApplicationRecord
   }
 
   # Scope for requests that need action from a specific user (based on role AND project assignment)
-  # Simplified now that approvals are removed - just shows requests in planning phase
   scope :needs_action_from, ->(user) {
     return none unless user
 
-    # Filter to projects where this user is assigned
-    for_team_member(user).where(status: "plan_ready")
+    # Filter to projects where this user is assigned — show planning and changes_requested
+    for_team_member(user).where(status: %w[plan_ready changes_requested])
   }
 
   # Auto-assign request number and position on creation (scoped to project)
   before_create :assign_request_number
   before_create :assign_position
 
-  # Simplified state machine - requests are created with plan_ready status
-  # (intake is now ephemeral and happens before request creation)
+  # State machine reflecting the full request lifecycle:
+  #   Planning → Building → Review → Merged/Closed
   aasm column: :status do
-    state :plan_ready, initial: true    # Request created with plan
-    state :execution_in_progress        # Build is running
-    state :completed                    # PR created, done
+    state :plan_ready, initial: true       # Request created with plan, ready for build
+    state :execution_in_progress           # Agent is coding
+    state :in_review                       # PR created, awaiting review
+    state :changes_requested               # Reviewer requested changes
+    state :merged                          # PR merged — done
+    state :closed                          # PR closed without merging
 
-    # Start build - transitions from planning to execution
+    # Start build - user clicks Build
     event :start_build do
       transitions from: :plan_ready, to: :execution_in_progress
     end
 
-    # Complete build - execution agent finished
+    # Complete build - execution agent finished, PR created
     event :complete_build do
-      transitions from: :execution_in_progress, to: :completed
+      transitions from: :execution_in_progress, to: :in_review
+    end
+
+    # PR review events (triggered by GitHub webhooks)
+    event :request_changes do
+      transitions from: [ :in_review, :changes_requested ], to: :changes_requested
+    end
+
+    event :approve_pr do
+      transitions from: [ :in_review, :changes_requested ], to: :in_review
+    end
+
+    event :merge_pr do
+      transitions from: [ :in_review, :changes_requested ], to: :merged
+    end
+
+    event :close_pr do
+      transitions from: [ :in_review, :changes_requested ], to: :closed
+    end
+
+    event :reopen_pr do
+      transitions from: :closed, to: :in_review
+    end
+
+    # Restart execution - user sends follow-up or Fix CI from review states
+    event :restart_execution do
+      transitions from: [ :in_review, :changes_requested, :merged, :closed ], to: :execution_in_progress
     end
   end
 
-  # Helper to get current phase
+  # Phase helpers
   def current_phase
-    in_planning_phase? ? "planning" : "execution"
+    if in_planning_phase?
+      "planning"
+    elsif execution_in_progress?
+      "execution"
+    elsif in_review_phase?
+      "review"
+    else
+      "done"
+    end
   end
 
-  # Check if request is awaiting user input (for polling logic)
-  def awaiting_user_input?
-    plan_ready? || completed?
-  end
-
-  # Check if request is in the planning phase (for simplified UI)
   def in_planning_phase?
     plan_ready?
   end
 
-  # Check if request is in the execution phase (for simplified UI)
   def in_execution_phase?
-    execution_in_progress? || completed?
+    execution_in_progress?
+  end
+
+  def in_review_phase?
+    in_review? || changes_requested?
+  end
+
+  def done?
+    merged? || closed?
+  end
+
+  # Returns true for any post-execution state (PR exists)
+  # This replaces most previous uses of `completed?`
+  def post_execution?
+    in_review? || changes_requested? || merged? || closed?
+  end
+
+  # Check if request is awaiting user input (for polling logic)
+  def awaiting_user_input?
+    plan_ready? || in_review? || changes_requested? || merged? || closed?
+  end
+
+  # Backward compat: `completed?` returns true for any post-execution state
+  # so existing code doesn't break during transition
+  def completed?
+    status == "completed" || post_execution?
   end
 
   # Display title: prefer generated_title, fall back to original_input

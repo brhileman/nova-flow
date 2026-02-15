@@ -78,6 +78,19 @@ class WebhooksController < ApplicationController
     end
 
     execution.update_from_webhook!(attrs)
+
+    # Trigger request state transitions based on PR events
+    req = execution.request
+    case action
+    when "closed"
+      if pr["merged"] && req.may_merge_pr?
+        req.merge_pr!
+      elsif req.may_close_pr?
+        req.close_pr!
+      end
+    when "reopened"
+      req.reopen_pr! if req.may_reopen_pr?
+    end
   end
 
   # Handle pull_request_review events (submitted, dismissed)
@@ -105,6 +118,20 @@ class WebhooksController < ApplicationController
     end
 
     execution.update_from_webhook!(attrs)
+
+    # Trigger request state transitions based on review events
+    req = execution.request
+    case action
+    when "submitted"
+      case review["state"]
+      when "changes_requested"
+        req.request_changes! if req.may_request_changes?
+      when "approved"
+        req.approve_pr! if req.may_approve_pr?
+      end
+    when "dismissed"
+      req.approve_pr! if req.may_approve_pr? # Dismissal clears the review
+    end
   end
 
   # Handle check_suite events (completed)

@@ -1,26 +1,41 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Handles the build log panel interactions
+// Handles the build log panel interactions:
+// - Shows "Agent is thinking..." indicator whenever the agent is actively working
+//   (execution_in_progress) and messages are present.
+// - Hides the indicator when the build completes.
+// - Shows the indicator immediately on followup submit for responsive UX.
+// - Manages scroll position.
 export default class extends Controller {
-  static targets = ["input", "typingIndicator"]
+  static targets = ["input", "typingIndicator", "scrollContainer"]
 
   connect() {
-    this.isWaiting = false
+    // Listen for Turbo Stream updates at document level.
+    // turbo:before-stream-render fires on the <turbo-stream> element and
+    // bubbles to the document — it does NOT pass through the target element,
+    // so a data-action on the messages div would never fire.
+    this.boundSyncIndicator = this.syncIndicatorAfterUpdate.bind(this)
+    document.addEventListener("turbo:before-stream-render", this.boundSyncIndicator)
   }
 
-  // Called when form is submitted
+  disconnect() {
+    document.removeEventListener("turbo:before-stream-render", this.boundSyncIndicator)
+  }
+
+  // Called when the followup form is submitted
   sendMessage(event) {
     const input = this.inputTarget
     const message = input.value.trim()
-    
+
     if (!message) {
       event.preventDefault()
       return
     }
-    
-    // Show typing indicator
+
+    // Show typing indicator immediately for responsive UX
+    // (before the server round-trip completes)
     this.showTypingIndicator()
-    
+
     // Clear the input after a brief delay (allows form to submit first)
     setTimeout(() => {
       input.value = ""
@@ -31,31 +46,52 @@ export default class extends Controller {
   showTypingIndicator() {
     if (this.hasTypingIndicatorTarget) {
       this.typingIndicatorTarget.classList.remove("hidden")
-      this.isWaiting = true
-      
-      // Scroll to bottom to show indicator
-      const messagesContainer = this.typingIndicatorTarget.closest(".overflow-y-auto")
-      if (messagesContainer) {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight
-      }
+      this.scrollToBottom()
     }
   }
 
   hideTypingIndicator() {
     if (this.hasTypingIndicatorTarget) {
       this.typingIndicatorTarget.classList.add("hidden")
-      this.isWaiting = false
     }
   }
 
-  // Called when turbo stream updates the messages
-  messagesUpdated() {
-    this.hideTypingIndicator()
-    
-    // Scroll to bottom
-    const messagesContainer = this.element.querySelector(".overflow-y-auto")
-    if (messagesContainer) {
-      messagesContainer.scrollTop = messagesContainer.scrollHeight
+  // After any Turbo Stream render, sync the typing indicator with the
+  // current request status.  Uses a short delay so the DOM has been
+  // updated before we query it.
+  syncIndicatorAfterUpdate() {
+    setTimeout(() => {
+      const hasMessages = this.getMessageCount() > 0
+      const inProgress = this.isExecutionInProgress()
+
+      if (inProgress && hasMessages) {
+        // Agent is working and there are messages — show indicator
+        this.showTypingIndicator()
+      } else if (!inProgress) {
+        // Build finished (completed / plan_ready / etc.) — hide indicator
+        this.hideTypingIndicator()
+      }
+      // If in_progress but no messages yet, leave indicator as-is;
+      // the "Agent is starting..." empty-state spinner handles that case.
+
+      this.scrollToBottom()
+    }, 150)
+  }
+
+  // Read request status from the hidden element shared with the polling controller
+  isExecutionInProgress() {
+    const statusEl = document.querySelector("[id^='request_status_value_']")
+    const status = statusEl?.dataset?.status || ""
+    return status === "execution_in_progress"
+  }
+
+  getMessageCount() {
+    return this.element.querySelectorAll("[data-message-role]").length
+  }
+
+  scrollToBottom() {
+    if (this.hasScrollContainerTarget) {
+      this.scrollContainerTarget.scrollTop = this.scrollContainerTarget.scrollHeight
     }
   }
 }

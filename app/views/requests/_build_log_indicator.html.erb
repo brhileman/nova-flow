@@ -5,7 +5,13 @@
       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
       <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
     </span>
-  <% elsif request.completed? %>
+  <% elsif request.merged? %>
     <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+  <% elsif request.in_review? %>
+    <span class="h-2 w-2 rounded-full bg-cyan-500"></span>
+  <% elsif request.changes_requested? %>
+    <span class="h-2 w-2 rounded-full bg-orange-500"></span>
+  <% elsif request.closed? %>
+    <span class="h-2 w-2 rounded-full bg-slate-400"></span>
   <% end %>
 </span>

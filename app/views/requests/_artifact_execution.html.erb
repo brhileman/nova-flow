@@ -3,7 +3,7 @@
 <%
   # Status-based styling for execution - dark mode (subtle variant)
   execution_config = case status
-  when :completed
+  when :post_execution
     { 
       bg: "bg-slate-800/50", 
       border: "border-slate-700/50",
@@ -12,7 +12,8 @@
       label: "Complete",
       label_bg: "bg-slate-800/50",
       label_text: "text-emerald-500/80",
-      dot_color: "bg-emerald-500/70"
+      dot_color: "bg-emerald-500/70",
+      is_done: true
     }
   else # :in_progress or :not_started
     { 
@@ -23,7 +24,8 @@
       label: "In Progress",
       label_bg: "bg-slate-800/50",
       label_text: "text-slate-400",
-      dot_color: "bg-slate-500"
+      dot_color: "bg-slate-500",
+      is_done: false
     }
   end
 %>
@@ -32,7 +34,7 @@
     <summary class="flex items-center justify-between p-2.5 cursor-pointer hover:bg-slate-600 rounded-lg">
       <div class="flex items-center gap-2">
         <div class="flex h-6 w-6 items-center justify-center rounded <%= execution_config[:icon_bg] %>">
-          <% if status == :completed %>
+          <% if execution_config[:is_done] %>
             <svg class="h-3.5 w-3.5 <%= execution_config[:icon_color] %>" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
@@ -89,7 +91,7 @@
     <summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-700 rounded-t-lg">
       <div class="flex items-center gap-3">
         <div class="flex h-8 w-8 items-center justify-center rounded-lg <%= execution_config[:icon_bg] %>">
-          <% if status == :completed %>
+          <% if execution_config[:is_done] %>
             <svg class="h-4 w-4 <%= execution_config[:icon_color] %>" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
@@ -108,7 +110,7 @@
               <%= execution_config[:label] %>
             </span>
           </div>
-          <p class="text-xs text-slate-500"><%= status == :completed ? "Implementation Complete" : "In Progress" %></p>
+          <p class="text-xs text-slate-500"><%= execution_config[:is_done] ? "Implementation Complete" : "In Progress" %></p>
         </div>
       </div>
       <svg class="h-5 w-5 text-slate-500 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">

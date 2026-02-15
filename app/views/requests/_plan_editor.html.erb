@@ -1,5 +1,5 @@
 <%# Plan editor with auto-save functionality, preview mode, and agent follow-up %>
-<% locked = request.in_execution_phase? %>
+<% locked = !request.in_planning_phase? %>
 <% generating = local_assigns.fetch(:generating, false) %>
 
 <% if generating %>

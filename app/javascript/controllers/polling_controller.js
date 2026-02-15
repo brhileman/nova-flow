@@ -17,6 +17,9 @@ export default class extends Controller {
     this.fastPollCount = 0
     this.maxFastPolls = 10  // 10 fast polls × 3s = 30s of fast polling
     this.isFastPolling = false
+    this.isSettling = false
+    this.settleCount = 0
+    this.maxSettlePolls = 8  // 8 polls × 3s = 24s of settling after completion
     this.previousStatus = this.getStatus()
     this.startPollingIfNeeded()
     
@@ -47,6 +50,14 @@ export default class extends Controller {
         this.enableFastPolling()
       }
       
+      // Detect transition to a post-execution state — enable settling to pick up webhook data
+      // (GitHub sends PR status, CI results, etc. within seconds of build completion)
+      const postExecStates = ["in_review", "changes_requested", "merged", "closed", "completed"]
+      const wasInProgress = this.previousStatus.endsWith("_in_progress")
+      if (postExecStates.includes(newStatus) && wasInProgress) {
+        this.enableSettling()
+      }
+      
       this.previousStatus = newStatus
       this.evaluatePolling()
     }, 100)
@@ -70,9 +81,23 @@ export default class extends Controller {
     // startPollingIfNeeded will pick up the fast interval via currentInterval()
   }
 
-  // Returns the current polling interval based on fast/normal mode
+  // Enable settling mode — brief fast polling after build completes
+  // to pick up GitHub webhook data (PR status, CI, title, etc.)
+  enableSettling() {
+    console.log(`[Request ${this.requestIdValue}] Build completed, settling to pick up webhook data`)
+    this.isSettling = true
+    this.settleCount = 0
+    // Restart polling (shouldPoll will return true during settling)
+    this.stopPolling()
+    this.startPollingIfNeeded()
+  }
+
+  // Returns the current polling interval based on fast/normal/settling mode
   currentInterval() {
     if (this.isFastPolling && this.fastPollCount < this.maxFastPolls) {
+      return this.fastIntervalValue
+    }
+    if (this.isSettling && this.settleCount < this.maxSettlePolls) {
       return this.fastIntervalValue
     }
     return this.intervalValue
@@ -96,6 +121,16 @@ export default class extends Controller {
             // Restart with normal interval
             this.stopPolling()
             this.startPollingIfNeeded()
+          }
+        }
+
+        // Track settling count and stop when exhausted
+        if (this.isSettling) {
+          this.settleCount++
+          if (this.settleCount >= this.maxSettlePolls) {
+            console.log(`[Request ${this.requestIdValue}] Settling complete, stopping polling`)
+            this.isSettling = false
+            this.stopPolling()
           }
         }
       }, this.currentInterval())
@@ -122,9 +157,12 @@ export default class extends Controller {
   }
 
   shouldPoll() {
-    // Only poll for *_in_progress states (agent is actively working)
+    // Poll for *_in_progress states (agent is actively working)
     const status = this.getStatus()
-    return status && status.endsWith("_in_progress")
+    if (status && status.endsWith("_in_progress")) return true
+    // Also poll during settling phase (picking up webhook data after completion)
+    if (this.isSettling && this.settleCount < this.maxSettlePolls) return true
+    return false
   }
 
   async poll() {

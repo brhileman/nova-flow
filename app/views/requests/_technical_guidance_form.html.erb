@@ -1,6 +1,6 @@
 <%# Technical Plan panel - evolves through: empty, generating, needs_clarification, ready, locked %>
 <% technical_guidance = request.technical_guidance %>
-<% locked = request.in_execution_phase? %>
+<% locked = !request.in_planning_phase? %>
 <% status = technical_guidance&.status || "empty" %>
 <% agent_active = status == "generating" && technical_guidance&.agent_id.present? %>
 <% has_plan = technical_guidance&.plan_content.present? %>

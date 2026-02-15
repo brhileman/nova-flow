@@ -6,7 +6,15 @@
         class: "block px-3 py-2 text-sm transition-colors #{is_current ? 'bg-slate-700 text-white' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'}" do %>
       <div class="flex items-center gap-2">
         <%# Status indicator dot %>
-        <span class="w-2 h-2 rounded-full flex-shrink-0 <%= req.in_execution_phase? ? 'bg-cyan-400' : 'bg-slate-500' %>"></span>
+        <%
+          dot_color = case req.current_phase
+          when "execution" then "bg-amber-400"
+          when "review" then "bg-cyan-400"
+          when "done" then "bg-emerald-400"
+          else "bg-slate-500"
+          end
+        %>
+        <span class="w-2 h-2 rounded-full flex-shrink-0 <%= dot_color %>"></span>
         
         <div class="min-w-0 flex-1">
           <%# Request number %>

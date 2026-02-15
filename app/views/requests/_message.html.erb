@@ -5,7 +5,7 @@
   text = is_user ? display_message_text(raw_text) : raw_text
 %>
 
-<div class="flex <%= is_user ? 'justify-end' : 'justify-start' %>">
+<div class="flex <%= is_user ? 'justify-end' : 'justify-start' %>" data-message-role="<%= is_user ? 'user' : 'agent' %>">
   <div class="max-w-[85%] <%= is_user ? 'order-2' : 'order-1' %>">
     <%# Avatar %>
     <div class="flex items-end gap-2 <%= is_user ? 'flex-row-reverse' : '' %>">

@@ -6,8 +6,11 @@
   stage_for = ->(req) {
     case req.status
     when "plan_ready" then "Planning"
-    when "execution_in_progress" then "Coding"
-    when "completed" then "Completed"
+    when "execution_in_progress" then "Building"
+    when "in_review" then "In Review"
+    when "changes_requested" then "Changes Requested"
+    when "merged" then "Merged"
+    when "closed" then "Closed"
     else req.status.humanize
     end
   }
@@ -16,7 +19,10 @@
     case req.status
     when "plan_ready" then "bg-purple-900/50 text-purple-300"
     when "execution_in_progress" then "bg-amber-900/50 text-amber-300"
-    when "completed" then "bg-emerald-900/50 text-emerald-300"
+    when "in_review" then "bg-cyan-900/50 text-cyan-300"
+    when "changes_requested" then "bg-orange-900/50 text-orange-300"
+    when "merged" then "bg-emerald-900/50 text-emerald-300"
+    when "closed" then "bg-slate-700 text-slate-300"
     else "bg-slate-700 text-slate-300"
     end
   }
