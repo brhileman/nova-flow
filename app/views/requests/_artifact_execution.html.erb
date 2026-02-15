@@ -116,32 +116,9 @@
       </svg>
     </summary>
     <div class="px-4 pb-4 space-y-4">
-      <%# PR Link - Prominent CTA %>
+      <%# PR Status Card %>
       <% if execution.pr_url.present? %>
-        <div class="rounded-lg bg-emerald-900/30 border border-emerald-700/50 p-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600">
-                <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <div>
-                <h4 class="text-sm font-semibold text-emerald-400">Pull Request Created</h4>
-                <p class="text-xs text-emerald-500">Ready for review</p>
-              </div>
-            </div>
-            <%= link_to execution.pr_url, 
-                target: "_blank", 
-                rel: "noopener",
-                class: "inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors" do %>
-              View PR
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-            <% end %>
-          </div>
-        </div>
+        <%= render partial: "requests/pr_status_badge", locals: { execution: execution, request: local_assigns[:request] || @request } %>
       <% end %>
 
       <%# Preview URL if available %>

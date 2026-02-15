@@ -2,14 +2,19 @@
 
 class HomeController < ApplicationController
   def index
-    # Sort projects: those with pending tasks first, then alphabetically
-    @projects = Project.all.order(:name).sort_by do |project|
-      pending_count = current_user ? project.requests.needs_action_from(current_user).count : 0
-      [ pending_count > 0 ? 0 : 1, project.name.downcase ]
-    end
+    # All projects for the sidebar
+    @projects = Project.all.order(:name)
 
-    @requests = Request.needs_action_from(current_user)
-                       .includes(:project)
-                       .order(created_at: :desc)
+    # Recently updated requests across all projects (for the table)
+    @recent_requests = Request.includes(:project)
+                              .order(updated_at: :desc)
+                              .limit(10)
+
+    # Recently active projects (up to 3) — projects with most recent request activity
+    @recent_projects = Project.joins(:requests)
+                              .select("projects.*, MAX(requests.updated_at) AS last_request_activity")
+                              .group("projects.id")
+                              .order("last_request_activity DESC")
+                              .limit(3)
   end
 end

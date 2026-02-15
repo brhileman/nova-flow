@@ -82,6 +82,7 @@ export default class extends Controller {
     // Add user message to UI immediately
     this.addMessage("user", message)
     this.chatInputTarget.value = ""
+    this.chatInputTarget.style.height = "auto"
 
     try {
       const response = await fetch("/intake/message", {
@@ -96,14 +97,19 @@ export default class extends Controller {
       const data = await response.json()
 
       if (!data.success) {
+        this.removeThinkingIndicator()
         this.addMessage("system", `Error: ${data.error}`)
         return
       }
+
+      // Show thinking indicator while waiting for agent response
+      this.addThinkingIndicator()
 
       // Restart polling to get the agent's response
       this.startPolling()
     } catch (error) {
       console.error("Send message error:", error)
+      this.removeThinkingIndicator()
       this.addMessage("system", "Failed to send message. Please try again.")
     }
   }
@@ -152,6 +158,7 @@ export default class extends Controller {
         this.stopPolling()
       } else if (data.status === "plan_ready") {
         this.stopPolling()
+        this.removeThinkingIndicator()
         this.createRequest(data.plan_content)
       }
       // Keep polling if still processing
@@ -175,9 +182,14 @@ export default class extends Controller {
   }
 
   updateMessages(messages) {
-    // Only add messages we haven't seen yet
-    const existingCount = this.messagesTarget.children.length
+    // Don't count the thinking indicator as an existing message
+    const thinkingEl = document.getElementById("thinking-indicator")
+    const existingCount = this.messagesTarget.children.length - (thinkingEl ? 1 : 0)
     const newMessages = messages.slice(existingCount)
+
+    if (newMessages.length > 0) {
+      this.removeThinkingIndicator()
+    }
 
     newMessages.forEach(msg => {
       if (msg.type === "assistant_message") {
@@ -246,7 +258,10 @@ export default class extends Controller {
 
       if (data.success && data.redirect_url) {
         window.location.href = data.redirect_url
-      } else if (!data.success) {
+      } else if (data.success) {
+        // Fallback: request was created but redirect URL missing
+        window.location.href = "/requests"
+      } else {
         this.showError(data.errors?.join(", ") || "Failed to create request.")
       }
     } catch (error) {
@@ -303,6 +318,30 @@ export default class extends Controller {
       this.loadingTextRotator.stop()
       this.loadingTextRotator = null
     }
+  }
+
+  addThinkingIndicator() {
+    this.removeThinkingIndicator()
+    const div = document.createElement("div")
+    div.id = "thinking-indicator"
+    div.className = "flex justify-start"
+    div.innerHTML = `
+      <div class="max-w-[80%] px-4 py-2 rounded-lg bg-slate-700 text-slate-400 text-sm flex items-center gap-2">
+        <span class="flex gap-1">
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+        </span>
+        Thinking...
+      </div>
+    `
+    this.messagesTarget.appendChild(div)
+    this.scrollToBottom()
+  }
+
+  removeThinkingIndicator() {
+    const indicator = document.getElementById("thinking-indicator")
+    if (indicator) indicator.remove()
   }
 
   scrollToBottom() {

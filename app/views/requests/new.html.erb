@@ -24,21 +24,14 @@
       </div>
       
       <div>
-        <label class="block text-sm font-medium text-slate-300 mb-2">Please describe your request</label>
-        <textarea name="original_input" 
-                  data-intake-target="input"
-                  placeholder="Example: Add a dark mode toggle to the settings page that saves the user's preference..."
-                  class="w-full h-48 px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm placeholder-slate-500 resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"></textarea>
-        <p class="mt-2 text-sm text-slate-400">
-          Be as specific as possible. The intake agent will help clarify details if needed.
-        </p>
-        
-        <button type="button" 
-                data-intake-target="submitButton"
-                data-action="click->intake#submit"
-                class="w-full mt-4 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-medium text-sm transition-colors">
-          Submit Request
-        </button>
+        <%= render "shared/chat_input",
+          placeholder: "Example: Add a dark mode toggle to the settings page that saves the user's preference...",
+          textarea_name: "original_input",
+          textarea_data: { intake_target: "input" },
+          textarea_class: "h-48",
+          rows: 1,
+          send_type: "button",
+          send_data: { intake_target: "submitButton", action: "click->intake#submit" } %>
       </div>
     </div>
   </div>
@@ -76,16 +69,16 @@
     </div>
     
     <%# Chat input - fixed at bottom %>
-    <div class="flex-shrink-0 p-4 border-t border-slate-700 bg-slate-900">
-      <form data-action="submit->intake#sendMessage" class="flex gap-3">
-        <input type="text" 
-               data-intake-target="chatInput"
-               placeholder="Type your response..."
-               class="flex-1 px-4 py-2 bg-slate-800 border border-slate-700 rounded-md text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
-        <button type="submit" 
-                class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors">
-          Send
-        </button>
+    <div class="flex-shrink-0 px-4 pt-4 pb-2 border-t border-slate-700 bg-slate-900">
+      <form data-action="submit->intake#sendMessage">
+        <%= render "shared/chat_input",
+          placeholder: "Type your response...",
+          textarea_data: {
+            controller: "auto-resize",
+            intake_target: "chatInput",
+            action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
+          },
+          send_type: "submit" %>
       </form>
     </div>
   </div>

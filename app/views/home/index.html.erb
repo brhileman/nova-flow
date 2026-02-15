@@ -1,58 +1,119 @@
-<div class="mb-6">
-  <h1 class="text-2xl font-bold text-slate-100">Home</h1>
-  <p class="text-slate-400 mt-1">Requests needing your attention across all projects</p>
+<% content_for(:sidebar_layout) { true } %>
+
+<div class="flex h-full">
+  <%# Left sidebar — project navigation %>
+  <%= render "home/sidebar", projects: @projects %>
+
+  <%# Main content area %>
+  <div class="flex-1 overflow-y-auto">
+    <div class="max-w-7xl mx-auto px-6 lg:px-8 py-8">
+
+      <%# ===== SECTION 1: Recent Viewed Request List ===== %>
+      <section class="mb-8">
+        <div class="bg-slate-800 rounded-xl border border-slate-700 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-700">
+            <h2 class="text-base font-semibold text-slate-100">Recent viewed request list</h2>
+          </div>
+
+          <% if @recent_requests.empty? %>
+            <div class="text-center py-12">
+              <svg class="mx-auto h-10 w-10 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              <p class="mt-2 text-sm text-slate-500">No recent requests</p>
+            </div>
+          <% else %>
+            <table class="min-w-full divide-y divide-slate-700">
+              <thead class="bg-slate-800/50">
+                <tr>
+                  <th scope="col" class="py-3 px-5 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Project
+                  </th>
+                  <th scope="col" class="py-3 px-5 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Req #
+                  </th>
+                  <th scope="col" class="py-3 px-5 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Req Title
+                  </th>
+                  <th scope="col" class="py-3 px-5 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Stage
+                  </th>
+                  <th scope="col" class="relative py-3 px-5">
+                    <span class="sr-only">View</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/50 bg-slate-800">
+                <% @recent_requests.each do |request| %>
+                  <%
+                    stage = case request.status
+                    when "plan_ready" then "Planning"
+                    when "execution_in_progress" then "Coding"
+                    when "completed" then "Completed"
+                    else request.status.humanize
+                    end
+
+                    stage_color = case request.status
+                    when "plan_ready" then "bg-purple-900/50 text-purple-300"
+                    when "execution_in_progress" then "bg-amber-900/50 text-amber-300"
+                    when "completed" then "bg-emerald-900/50 text-emerald-300"
+                    else "bg-slate-700 text-slate-300"
+                    end
+                  %>
+                  <tr class="group hover:bg-slate-700/50 transition-colors">
+                    <td class="py-3 px-5 whitespace-nowrap">
+                      <%= link_to project_path(request.project), class: "text-sm text-slate-300 hover:text-[#00b4d8] transition-colors" do %>
+                        <%= request.project.name %>
+                      <% end %>
+                    </td>
+                    <td class="py-3 px-5 whitespace-nowrap text-sm text-slate-400">
+                      <% if request.request_number %>
+                        REQ-<%= request.request_number %>
+                      <% else %>
+                        —
+                      <% end %>
+                    </td>
+                    <td class="py-3 px-5">
+                      <%= link_to request_path(request), class: "text-sm font-medium text-slate-100 hover:text-[#00b4d8] transition-colors" do %>
+                        <%= request.display_title.truncate(60) %>
+                      <% end %>
+                    </td>
+                    <td class="py-3 px-5 whitespace-nowrap">
+                      <span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium <%= stage_color %>">
+                        <%= stage %>
+                      </span>
+                    </td>
+                    <td class="py-3 px-5 text-right">
+                      <%= link_to request_path(request), class: "text-slate-400 hover:text-[#00b4d8] transition-colors" do %>
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          <% end %>
+        </div>
+      </section>
+
+      <%# ===== SECTION 2: Recently Viewed Project Cards ===== %>
+      <section>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <% @recent_projects.each do |project| %>
+            <%= render "home/project_card", project: project %>
+          <% end %>
+
+          <%# Fill empty slots if fewer than 3 projects %>
+          <% (3 - @recent_projects.size).times do %>
+            <div class="bg-slate-800/50 rounded-xl border border-slate-700/50 border-dashed p-5 flex items-center justify-center min-h-[200px]">
+              <p class="text-sm text-slate-600">No project</p>
+            </div>
+          <% end %>
+        </div>
+      </section>
+
+    </div>
+  </div>
 </div>
-
-<%# Project carousel selector %>
-<%= render "shared/project_carousel", projects: @projects %>
-
-<%# Cross-project requests table %>
-<h2 class="text-lg font-semibold text-slate-100 mb-4">Needs my action</h2>
-
-<% if @requests.empty? %>
-  <div class="text-center py-12 bg-slate-800 rounded-lg border border-slate-700">
-    <svg class="mx-auto h-12 w-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-    <h3 class="mt-2 text-sm font-semibold text-slate-100">All caught up!</h3>
-    <p class="mt-1 text-sm text-slate-400">No requests need your attention right now.</p>
-  </div>
-<% else %>
-  <div class="bg-slate-800 rounded-lg border border-slate-700 shadow-sm overflow-hidden">
-    <table class="min-w-full divide-y divide-slate-700">
-      <thead class="bg-slate-800/50">
-        <tr>
-          <th scope="col" class="py-3 pl-4 pr-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Request
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Project
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Type
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Date Requested
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Stage
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Agent Status
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Pending
-          </th>
-          <th scope="col" class="relative py-3 pl-3 pr-4">
-            <span class="sr-only">View</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-700/50 bg-slate-800">
-        <% @requests.each do |request| %>
-          <%= render "requests/request_row", request: request, show_project: true %>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-<% end %>

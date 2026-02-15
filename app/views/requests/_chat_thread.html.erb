@@ -36,21 +36,21 @@
 
     <%# Message Input - shown unless completed %>
     <% unless req.status == "completed" %>
-      <div class="px-4 py-3">
-        <%= form_with url: comment_request_path(req), 
-                      method: :post, 
-                      class: "flex items-center gap-3",
+      <div class="px-4 pt-3 pb-2">
+        <%= form_with url: comment_request_path(req),
+                      method: :post,
                       data: { turbo_stream: true, controller: "form", action: "turbo:submit-start->form#disable turbo:submit-end->form#enable" } do |f| %>
-          <div class="flex-1 relative">
-            <%= f.text_area :message, 
-                placeholder: "Send message to agent...",
-                rows: 2,
-                class: "w-full px-3 py-2 text-sm border border-slate-600 rounded-lg bg-slate-900 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 resize-none",
-                data: { chat_target: "input" } %>
-          </div>
-          <%= f.submit "Send", 
-              class: "px-4 py-2 text-sm font-medium text-white bg-cyan-600 rounded-lg hover:bg-cyan-500 transition-colors cursor-pointer disabled:opacity-50",
-              data: { form_target: "submit" } %>
+          <%# Hidden field for the message since we're using the shared partial textarea %>
+          <%= render "shared/chat_input",
+            placeholder: "Send message to agent...",
+            textarea_name: "message",
+            textarea_data: {
+              chat_target: "input",
+              controller: "auto-resize",
+              action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
+            },
+            send_type: "submit",
+            send_data: { form_target: "submit" } %>
         <% end %>
       </div>
     <% end %>

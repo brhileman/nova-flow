@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_13_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_15_000002) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -107,6 +107,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_000002) do
 
   create_table "public.executions", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.datetime "pr_checks_completed_at"
+    t.string "pr_checks_status"
+    t.text "pr_checks_summary"
+    t.integer "pr_commit_count", default: 0
+    t.string "pr_head_branch"
+    t.string "pr_head_sha"
+    t.datetime "pr_last_pushed_at"
+    t.datetime "pr_last_reviewed_at"
+    t.datetime "pr_merged_at"
+    t.string "pr_review_status"
+    t.string "pr_state"
+    t.datetime "pr_status_synced_at"
+    t.string "pr_title"
     t.string "pr_url"
     t.string "preview_url"
     t.bigint "request_id", null: false

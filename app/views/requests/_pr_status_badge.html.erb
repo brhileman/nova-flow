@@ -1,0 +1,218 @@
+<%# PR Status Card - Mini PR card showing title, status, CI, commits, and time context %>
+<%# Locals: execution (Execution model), request (Request model), compact (boolean, default false) %>
+<% execution = local_assigns[:execution] %>
+<% req = local_assigns[:request] || @request %>
+<% compact = local_assigns[:compact] || false %>
+
+<% return unless execution&.pr_url.present? %>
+
+<% display_state = execution.pr_display_state %>
+
+<%# State-based styling %>
+<%
+  state_config = case display_state
+  when "merged"
+    { border: "border-purple-700/50", bg: "bg-purple-900/20", icon_color: "text-purple-400", label: "Merged", dot: "bg-purple-400", btn_bg: "bg-purple-600 hover:bg-purple-500" }
+  when "closed"
+    { border: "border-slate-600/50", bg: "bg-slate-800/50", icon_color: "text-slate-400", label: "Closed", dot: "bg-slate-400", btn_bg: "bg-slate-600 hover:bg-slate-500" }
+  when "approved"
+    { border: "border-emerald-700/50", bg: "bg-emerald-900/20", icon_color: "text-emerald-400", label: "Approved", dot: "bg-emerald-400", btn_bg: "bg-emerald-600 hover:bg-emerald-500" }
+  when "changes_requested"
+    { border: "border-orange-700/50", bg: "bg-orange-900/20", icon_color: "text-orange-400", label: "Changes Requested", dot: "bg-orange-400", btn_bg: "bg-orange-600 hover:bg-orange-500" }
+  when "open"
+    { border: "border-yellow-700/50", bg: "bg-yellow-900/10", icon_color: "text-yellow-400", label: "Open", dot: "bg-yellow-400", btn_bg: "bg-emerald-600 hover:bg-emerald-500" }
+  else
+    { border: "border-slate-700/50", bg: "bg-slate-800/50", icon_color: "text-slate-400", label: nil, dot: "bg-slate-500", btn_bg: "bg-emerald-600 hover:bg-emerald-500" }
+  end
+%>
+
+<% if compact %>
+  <%# Compact: single-line status used in build_log_header and build_action %>
+  <%= link_to execution.pr_url, target: "_blank", rel: "noopener noreferrer", class: "block rounded-lg border #{state_config[:border]} #{state_config[:bg]} p-2.5 hover:bg-slate-700/50 transition-colors" do %>
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <%# PR state icon %>
+        <% if display_state == "merged" %>
+          <svg class="h-4 w-4 flex-shrink-0 text-purple-400" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8-9a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM4.25 4a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"/>
+          </svg>
+        <% elsif display_state == "closed" %>
+          <svg class="h-4 w-4 flex-shrink-0 text-slate-400" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z"/>
+            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z"/>
+          </svg>
+        <% else %>
+          <svg class="h-4 w-4 flex-shrink-0 <%= state_config[:icon_color] %>" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z"/>
+          </svg>
+        <% end %>
+
+        <%# Title + number %>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <% if execution.pr_title.present? %>
+              <span class="text-xs font-medium text-slate-200 truncate"><%= execution.pr_title %></span>
+            <% end %>
+            <% if execution.pr_number.present? %>
+              <span class="text-xs text-slate-500 flex-shrink-0"><%= execution.pr_number %></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <%# Right side: status indicators %>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <%# Review status dot %>
+        <% if state_config[:label] %>
+          <span class="inline-flex items-center gap-1 text-xs <%= state_config[:icon_color] %>" title="<%= state_config[:label] %>">
+            <span class="h-1.5 w-1.5 rounded-full <%= state_config[:dot] %>"></span>
+            <span class="hidden sm:inline"><%= state_config[:label] %></span>
+          </span>
+        <% end %>
+
+        <%# CI indicator %>
+        <% if execution.pr_checks_status.present? %>
+          <% case execution.pr_checks_status %>
+          <% when "success" %>
+            <span class="text-emerald-400" title="Checks passed<%= execution.pr_checks_completed_at ? " #{time_ago_in_words(execution.pr_checks_completed_at)} ago" : '' %>">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </span>
+          <% when "failure" %>
+            <span class="text-red-400" title="Checks failed">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+            </span>
+          <% when "pending" %>
+            <span class="text-yellow-400" title="Checks running">
+              <svg class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+            </span>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+<% else %>
+  <%# Full card: used in _pr_review_link and _artifact_execution %>
+  <div class="rounded-lg border <%= state_config[:border] %> <%= state_config[:bg] %> overflow-hidden">
+    <%# Top: PR title + number %>
+    <div class="px-4 pt-3 pb-2">
+      <div class="flex items-start gap-2.5">
+        <%# State-colored PR icon %>
+        <div class="mt-0.5 flex-shrink-0">
+          <% if display_state == "merged" %>
+            <svg class="h-4 w-4 text-purple-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8-9a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM4.25 4a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"/>
+            </svg>
+          <% elsif display_state == "closed" %>
+            <svg class="h-4 w-4 text-slate-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z"/>
+              <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z"/>
+            </svg>
+          <% else %>
+            <svg class="h-4 w-4 <%= state_config[:icon_color] %>" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z"/>
+            </svg>
+          <% end %>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <% if execution.pr_title.present? %>
+            <p class="text-sm font-medium text-slate-200 leading-snug"><%= execution.pr_title %></p>
+          <% end %>
+          <p class="text-xs text-slate-500 mt-0.5">
+            <% if execution.pr_repo_path %><%= execution.pr_repo_path %><% end %><% if execution.pr_number %> <%= execution.pr_number %><% end %>
+            <% if execution.pr_last_activity_at %>
+              <span class="text-slate-600">&middot;</span> updated <%= time_ago_in_words(execution.pr_last_activity_at) %> ago
+            <% end %>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <%# Middle: Status row - review state, CI, commits %>
+    <div class="px-4 py-2 flex flex-wrap items-center gap-2 border-t border-slate-700/30">
+      <%# Review status %>
+      <% if state_config[:label] %>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium <%= state_config[:icon_color] %>">
+          <span class="h-2 w-2 rounded-full <%= state_config[:dot] %>"></span>
+          <%= state_config[:label] %>
+        </span>
+      <% end %>
+
+      <%# CI status %>
+      <% if execution.pr_checks_status.present? %>
+        <% case execution.pr_checks_status %>
+        <% when "success" %>
+          <span class="inline-flex items-center gap-1 text-xs text-emerald-400">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            Checks passed<% if execution.pr_checks_completed_at %> <span class="text-slate-500"><%= time_ago_in_words(execution.pr_checks_completed_at) %> ago</span><% end %>
+          </span>
+        <% when "failure" %>
+          <details class="inline-block relative">
+            <summary class="inline-flex items-center gap-1 text-xs text-red-400 cursor-pointer hover:text-red-300 transition-colors">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              Checks failed
+            </summary>
+            <div class="absolute z-10 mt-1 left-0 w-80 max-w-sm rounded-lg bg-slate-800 border border-red-700/50 shadow-xl p-3">
+              <% if execution.pr_checks_summary.present? %>
+                <div class="text-xs text-slate-300 mb-3 max-h-40 overflow-y-auto">
+                  <%= simple_format(execution.pr_checks_summary) %>
+                </div>
+              <% else %>
+                <p class="text-xs text-slate-400 mb-3">CI checks are failing on this PR.</p>
+              <% end %>
+              <div class="flex items-center gap-2">
+                <%= button_to fix_ci_request_path(req),
+                    method: :post,
+                    class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-red-600 hover:bg-red-500 text-white transition-colors",
+                    data: { turbo: true, turbo_submits_with: "Sending..." } do %>
+                  Fix CI
+                <% end %>
+                <%= link_to execution.pr_url + "/checks",
+                    target: "_blank", rel: "noopener noreferrer",
+                    class: "inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors" do %>
+                  View on GitHub
+                  <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                <% end %>
+              </div>
+            </div>
+          </details>
+        <% when "pending" %>
+          <span class="inline-flex items-center gap-1 text-xs text-yellow-400">
+            <svg class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+            Checks running
+          </span>
+        <% end %>
+      <% end %>
+
+      <%# Commit count %>
+      <% if execution.pr_commit_count&.positive? %>
+        <span class="inline-flex items-center gap-1 text-xs text-slate-500">
+          <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <%= execution.pr_commit_count %> commit<%= execution.pr_commit_count == 1 ? '' : 's' %>
+        </span>
+      <% end %>
+
+      <%# Updated since review warning %>
+      <% if execution.updated_since_last_review? %>
+        <span class="inline-flex items-center gap-1 text-xs text-orange-400" title="New commits since last review">
+          <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          Updated since review
+        </span>
+      <% end %>
+    </div>
+
+    <%# Bottom: View on GitHub link %>
+    <div class="px-4 py-2.5 border-t border-slate-700/30">
+      <%= link_to execution.pr_url,
+          target: "_blank", rel: "noopener noreferrer",
+          class: "inline-flex items-center gap-2 w-full justify-center rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors #{state_config[:btn_bg]}" do %>
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+        </svg>
+        View on GitHub
+        <svg class="h-3 w-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      <% end %>
+    </div>
+  </div>
+<% end %>

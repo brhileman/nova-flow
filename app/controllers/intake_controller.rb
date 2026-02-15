@@ -115,6 +115,14 @@ class IntakeController < ApplicationController
   def determine_intake_status(agent_status, messages)
     return "processing" unless agent_status == "FINISHED"
 
+    # Race condition guard: after a followup() call, the agent status may still
+    # be "FINISHED" from the previous turn before the new processing starts.
+    # If the last message is a user_message, the agent hasn't responded yet.
+    last_message = messages.last
+    if last_message && last_message["type"] == "user_message"
+      return "processing"
+    end
+
     # Check the last assistant message for status markers
     last_assistant_msg = messages.reverse.find { |m| m["type"] == "assistant_message" }
     return "processing" unless last_assistant_msg

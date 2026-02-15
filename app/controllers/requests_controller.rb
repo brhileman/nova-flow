@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class RequestsController < ApplicationController
-  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_dependencies, :build, :update_plan ]
+  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_dependencies, :build, :update_plan, :fix_ci ]
   before_action :require_project, only: [ :index, :new, :create ]
 
   # GET /requests
@@ -32,6 +32,11 @@ class RequestsController < ApplicationController
 
   # GET /requests/:id
   def show
+    # One-time backfill of PR status from GitHub API (if not yet synced)
+    if @request.execution&.pr_url.present? && @request.execution.pr_status_synced_at.nil?
+      @request.execution.sync_pr_status!
+    end
+
     @conversation = fetch_conversation
     @comments = @request.comments.order(:created_at)
     @active_panel = params[:panel] || "plan"
@@ -345,6 +350,87 @@ class RequestsController < ApplicationController
 
     # Redirect to the build log panel so user can see the agent working
     redirect_to request_path(@request, panel: "build"), notice: "Build started. Execution agent launched."
+  end
+
+  # POST /requests/:id/fix_ci
+  # Fetch CI failure details and send them to the execution agent
+  def fix_ci
+    execution = @request.execution
+    unless execution&.ci_failing? && execution.pr_url.present?
+      respond_to do |format|
+        format.turbo_stream { head :unprocessable_entity }
+        format.html { redirect_to @request, alert: "CI is not failing or no PR exists." }
+      end
+      return
+    end
+
+    begin
+      client = GithubApi::Client.new
+      unless client.configured?
+        respond_to do |format|
+          format.turbo_stream { head :unprocessable_entity }
+          format.html { redirect_to @request, alert: "GitHub token not configured." }
+        end
+        return
+      end
+
+      details = client.fetch_failure_details(execution.pr_url)
+
+      # Build the message to send to the agent
+      message = <<~MSG
+        CI is failing on this PR. Here are the errors:
+
+        #{details[:summary]}
+
+        Please fix these CI failures and push the changes.
+      MSG
+
+      # Save the detailed failure info for display
+      execution.update!(pr_checks_summary: details[:summary])
+
+      # Save as a comment (same pattern as the existing comment action)
+      @request.comments.create!(
+        user: current_user,
+        author_type: "user",
+        author_name: current_user&.name || "Web User",
+        content: message,
+        phase: @request.current_phase
+      )
+
+      # Send to the execution agent (same pattern as comment action)
+      if @request.execution_agent_id.present?
+        agent = Agents::ExecutionAgent.new(@request)
+        agent.followup(message)
+
+        # If completed, transition back to in_progress since agent is working again
+        if @request.completed?
+          @request.update!(status: "execution_in_progress")
+        end
+      end
+
+      @request.reload
+      @conversation = fetch_conversation
+
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: [
+            turbo_stream.update("chat_thread_#{@request.id}", partial: "chat_thread", locals: { request: @request, conversation: @conversation }),
+            turbo_stream.update("build_log_messages_#{@request.id}", partial: "build_log_messages", locals: { request: @request, conversation: @conversation }),
+            turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
+            turbo_stream.replace("build_action_#{@request.id}", partial: "build_action", locals: { request: @request }),
+            turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
+            turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
+          ]
+        end
+        format.html { redirect_to @request, notice: "CI failure details sent to agent." }
+      end
+    rescue GithubApi::Client::Error => e
+      Rails.logger.error "[Nova Flow] Fix CI failed: #{e.message}"
+      respond_to do |format|
+        format.turbo_stream { head :unprocessable_entity }
+        format.html { redirect_to @request, alert: "Failed to fetch CI details: #{e.message}" }
+      end
+    end
   end
 
   # PATCH /requests/:id/update_plan

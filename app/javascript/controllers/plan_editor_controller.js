@@ -50,14 +50,19 @@ export default class extends Controller {
 
   // ============ FOLLOW-UP MESSAGES ============
 
-  async sendFollowup() {
+  async sendFollowup(event) {
+    // Allow Shift+Enter for newlines in textarea
+    if (event && event.type === "keydown" && event.shiftKey) return
+    if (event) event.preventDefault()
+
     if (!this.hasFollowupInputTarget || !this.commentUrlValue) return
 
     const message = this.followupInputTarget.value.trim()
     if (!message) return
 
-    // Disable input and button
+    // Disable input and button, reset height
     this.followupInputTarget.value = ""
+    this.followupInputTarget.style.height = "auto"
     this.followupInputTarget.disabled = true
     if (this.hasSendBtnTarget) {
       this.sendBtnTarget.disabled = true

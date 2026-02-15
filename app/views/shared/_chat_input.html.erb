@@ -1,0 +1,69 @@
+<%# Shared chat input component - Lovable-inspired design
+  Local variables:
+    placeholder      - textarea placeholder text (required)
+    textarea_data    - hash of data-* attributes for the textarea (e.g. stimulus targets/actions)
+    send_data        - hash of data-* attributes for the send button
+    send_type        - "submit" or "button" (defaults to "button")
+    rows             - textarea row count (defaults to 1)
+    textarea_class   - additional CSS classes for the textarea (e.g. "h-48")
+    textarea_name    - optional name attribute for the textarea
+    show_spinner     - if true, include a spinner SVG inside the send button (hidden by default)
+%>
+<% placeholder    = local_assigns.fetch(:placeholder, "Type your message...") %>
+<% textarea_data  = local_assigns.fetch(:textarea_data, {}) %>
+<% send_data      = local_assigns.fetch(:send_data, {}) %>
+<% send_type      = local_assigns.fetch(:send_type, "button") %>
+<% rows           = local_assigns.fetch(:rows, 1) %>
+<% textarea_class = local_assigns.fetch(:textarea_class, "") %>
+<% textarea_name  = local_assigns.fetch(:textarea_name, nil) %>
+<% show_spinner   = local_assigns.fetch(:show_spinner, false) %>
+
+<div class="rounded-xl bg-slate-800 border border-slate-700 overflow-hidden">
+  <%# Textarea area %>
+  <div class="px-4 pt-3 pb-2">
+    <textarea placeholder="<%= placeholder %>"
+              rows="<%= rows %>"
+              <% if textarea_name.present? %>name="<%= textarea_name %>"<% end %>
+              class="w-full bg-transparent text-white text-sm placeholder-slate-500 focus:outline-none resize-none <%= textarea_class %>"
+              <% textarea_data.each do |key, value| %>
+                data-<%= key.to_s.dasherize %>="<%= value %>"
+              <% end %>></textarea>
+  </div>
+
+  <%# Bottom toolbar %>
+  <div class="flex items-center justify-between px-3 pb-3">
+    <%# Model selector placeholder (left) %>
+    <button type="button"
+            class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors cursor-pointer">
+      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+      <span>Claude Sonnet</span>
+      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+
+    <%# Send button (right) %>
+    <button type="<%= send_type %>"
+            class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-600 hover:bg-cyan-600 text-white transition-colors cursor-pointer"
+            <% send_data.each do |key, value| %>
+              data-<%= key.to_s.dasherize %>="<%= value %>"
+            <% end %>>
+      <%# Arrow up icon %>
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+      </svg>
+      <% if show_spinner %>
+        <%# Spinner (hidden by default, shown during generation) %>
+        <svg class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"
+             <% if send_data[:technical_plan_target] == "submitBtn" %>
+               data-technical-plan-target="spinner"
+             <% end %>>
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+      <% end %>
+    </button>
+  </div>
+</div>

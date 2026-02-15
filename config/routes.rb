@@ -47,6 +47,9 @@ Rails.application.routes.draw do
     get :poll, as: :intake_poll          # Checks agent status, extracts plan when ready
   end
 
+  # GitHub webhook receiver
+  post "webhooks/github", to: "webhooks#github"
+
   resources :requests, only: [ :index, :show, :new, :create ] do
     collection do
       patch :reorder    # Bulk update positions for drag-and-drop
@@ -61,6 +64,7 @@ Rails.application.routes.draw do
       patch :update_group        # Update request's group assignment
       patch :update_priority     # Update request's priority
       patch :update_dependencies # Update request's dependencies
+      post :fix_ci               # Send CI failure details to agent
     end
 
     # Nested singular resources for guidance (one per request)

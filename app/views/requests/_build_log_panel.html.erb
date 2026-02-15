@@ -44,14 +44,16 @@
       </h3>
       
       <%= form_with url: comment_request_path(request), method: :post, local: false, 
-          data: { turbo_stream: true, action: "submit->build-log#sendMessage" },
-          class: "flex gap-2" do |f| %>
-        <%= f.text_field :message, 
-            data: { build_log_target: "input" },
-            placeholder: request.execution_in_progress? ? "Provide feedback or additional instructions..." : "Describe changes you'd like the agent to make...",
-            class: "flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-md text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
-        <%= f.submit "Send",
-            class: "px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors cursor-pointer" %>
+          data: { turbo_stream: true, action: "submit->build-log#sendMessage" } do |f| %>
+        <%= render "shared/chat_input",
+          placeholder: request.execution_in_progress? ? "Provide feedback or additional instructions..." : "Describe changes you'd like the agent to make...",
+          textarea_name: "message",
+          textarea_data: {
+            build_log_target: "input",
+            controller: "auto-resize",
+            action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
+          },
+          send_type: "submit" %>
       <% end %>
     </div>
   <% end %>

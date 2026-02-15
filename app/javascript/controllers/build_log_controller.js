@@ -24,6 +24,7 @@ export default class extends Controller {
     // Clear the input after a brief delay (allows form to submit first)
     setTimeout(() => {
       input.value = ""
+      input.style.height = "auto"
     }, 100)
   }
 
