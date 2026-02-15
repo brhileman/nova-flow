@@ -24,12 +24,12 @@
   <%# Bottom section - Status Banner and/or Message Input %>
   <div class="border-t border-slate-700 bg-slate-900">
     <% if req.merged? %>
-      <div class="px-5 py-3 bg-emerald-900/30">
+      <div class="px-5 py-3 bg-purple-900/30">
         <div class="flex items-center gap-2">
-          <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg class="h-4 w-4 text-purple-400" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8-9a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM4.25 4a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"/>
           </svg>
-          <p class="text-sm font-medium text-emerald-400">Pull request merged</p>
+          <p class="text-sm font-medium text-purple-400">Pull request merged</p>
         </div>
       </div>
     <% elsif req.closed? %>

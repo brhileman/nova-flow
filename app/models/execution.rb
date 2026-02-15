@@ -40,6 +40,8 @@ class Execution < ApplicationRecord
       "merged"
     elsif pr_state == "closed"
       "closed"
+    elsif pr_draft?
+      "draft"
     elsif pr_review_status == "approved"
       "approved"
     elsif pr_review_status == "changes_requested"
@@ -49,6 +51,11 @@ class Execution < ApplicationRecord
     else
       nil
     end
+  end
+
+  # Is this PR a draft?
+  def pr_draft?
+    pr_draft == true
   end
 
   # Is CI currently failing?

@@ -50,7 +50,8 @@ module GithubApi
         head_sha: data.dig("head", "sha"),
         head_branch: data.dig("head", "ref"),
         commit_count: data["commits"],
-        title: data["title"]
+        title: data["title"],
+        draft: data["draft"] || false
       }
     end
 
@@ -127,6 +128,7 @@ module GithubApi
         pr_review_status: review_status,
         pr_checks_status: checks_status,
         pr_title: pr_data[:title],
+        pr_draft: pr_data[:draft],
         pr_checks_completed_at: %w[success failure].include?(checks_status) ? Time.current : nil,
         pr_status_synced_at: Time.current
       }

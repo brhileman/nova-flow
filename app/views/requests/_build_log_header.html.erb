@@ -4,39 +4,6 @@
   <div class="flex items-center justify-between gap-4">
     <div class="flex-shrink-0">
       <h2 class="text-lg font-semibold text-white">Build Log</h2>
-      <p class="text-sm text-slate-400 mt-1">
-        <% if request.execution_in_progress? %>
-          <span class="flex items-center gap-2">
-            <span class="relative flex h-2 w-2">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-            </span>
-            Agent is working...
-          </span>
-        <% elsif request.merged? %>
-          <span class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-            Merged
-          </span>
-        <% elsif request.closed? %>
-          <span class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-slate-500"></span>
-            Closed
-          </span>
-        <% elsif request.changes_requested? %>
-          <span class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-orange-500"></span>
-            Changes requested
-          </span>
-        <% elsif request.in_review? %>
-          <span class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-cyan-500"></span>
-            In review
-          </span>
-        <% else %>
-          Build not started
-        <% end %>
-      </p>
     </div>
 
     <%# Compact PR card, right-aligned inline with title %>

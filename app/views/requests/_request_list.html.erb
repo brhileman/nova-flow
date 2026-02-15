@@ -10,7 +10,7 @@
           dot_color = case req.current_phase
           when "execution" then "bg-amber-400"
           when "review" then "bg-cyan-400"
-          when "done" then "bg-emerald-400"
+          when "done" then req.merged? ? "bg-purple-400" : "bg-slate-400"
           else "bg-slate-500"
           end
         %>

@@ -10,6 +10,7 @@
   
   current_phase_index = phases.find_index { |p| p[:states].include?(req.status) } || 0
   is_terminal = %w[merged closed].include?(req.status)
+  is_merged = req.status == "merged"
 %>
 
 <div class="px-4 py-3 border-b border-slate-700">
@@ -31,20 +32,25 @@
           # Special coloring for closed state
           is_closed = req.status == "closed" && phase[:states].include?("closed")
 
+          # Completed steps use purple when merged (matching GitHub convention), green otherwise
+          complete_color = is_merged ? "bg-purple-500" : "bg-emerald-500"
+
           circle_class = if is_closed
             "bg-slate-500"
           elsif is_complete
-            "bg-emerald-500"
+            complete_color
           elsif is_current
             phase[:states].include?("changes_requested") && req.changes_requested? ? "bg-orange-500" : "bg-cyan-500"
           else
             "bg-slate-600"
           end
+
+          line_color = is_complete ? complete_color : "bg-slate-600"
         %>
         <li class="flex flex-col items-center flex-1 relative">
           <%# Connecting line (except for last item) %>
           <% unless index == phases.length - 1 %>
-            <div class="absolute top-2.5 left-1/2 w-full h-0.5 <%= is_complete ? 'bg-emerald-500' : 'bg-slate-600' %>"></div>
+            <div class="absolute top-2.5 left-1/2 w-full h-0.5 <%= line_color %>"></div>
           <% end %>
           
           <%# Circle/Icon %>
@@ -65,11 +71,26 @@
           </div>
           
           <%# Label %>
-          <span class="mt-1.5 text-xs text-center <%= is_current ? 'font-medium text-cyan-400' : is_complete ? 'text-emerald-400' : 'text-slate-500' %>">
+          <%
+            label_class = if is_current && req.changes_requested?
+              "text-orange-400 font-medium"
+            elsif is_closed
+              "text-slate-400"
+            elsif is_current
+              "font-medium text-cyan-400"
+            elsif is_complete && is_merged
+              "text-purple-400"
+            elsif is_complete
+              "text-emerald-400"
+            else
+              "text-slate-500"
+            end
+          %>
+          <span class="mt-1.5 text-xs text-center <%= label_class %>">
             <% if is_current && req.changes_requested? && phase[:states].include?("changes_requested") %>
-              <span class="text-orange-400 font-medium">Changes</span>
+              Changes
             <% elsif is_closed && phase[:states].include?("closed") %>
-              <span class="text-slate-400">Closed</span>
+              Closed
             <% else %>
               <%= phase[:name] %>
             <% end %>

@@ -56,12 +56,18 @@ class WebhooksController < ApplicationController
     attrs = {
       pr_head_branch: pr.dig("head", "ref"),
       pr_head_sha: pr.dig("head", "sha"),
-      pr_title: pr["title"]
+      pr_title: pr["title"],
+      pr_draft: pr["draft"] || false
     }
 
     case action
-    when "opened", "reopened", "ready_for_review"
+    when "opened", "reopened"
       attrs[:pr_state] = "open"
+    when "ready_for_review"
+      attrs[:pr_state] = "open"
+      attrs[:pr_draft] = false
+    when "converted_to_draft"
+      attrs[:pr_draft] = true
     when "closed"
       if pr["merged"]
         attrs[:pr_state] = "merged"

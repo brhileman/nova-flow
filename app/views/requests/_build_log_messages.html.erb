@@ -22,8 +22,12 @@
     <p class="text-slate-500 text-xs mt-1">Messages will appear here as the agent works</p>
   </div>
 <% else %>
-  <%# Render messages %>
-  <% messages.each do |message| %>
+  <%# Render messages — skip the final agent message when post-execution
+      because the status banner already conveys the same information %>
+  <% messages.each_with_index do |message, idx| %>
+    <% next if request.post_execution? &&
+              idx == messages.length - 1 &&
+              message["type"] != "user_message" %>
     <%= render "message", message: message %>
   <% end %>
   
@@ -32,7 +36,7 @@
     <%
       banner = case request.status
       when "merged"
-        { bg: "bg-emerald-900/30", border: "border-emerald-700/50", icon_color: "text-emerald-400", text_color: "text-emerald-400", sub_color: "text-emerald-300/70", label: "Pull request merged", sub: nil }
+        { bg: "bg-purple-900/30", border: "border-purple-700/50", icon_color: "text-purple-400", text_color: "text-purple-400", sub_color: "text-purple-300/70", label: "Pull request merged", sub: nil }
       when "closed"
         { bg: "bg-slate-800/50", border: "border-slate-700/50", icon_color: "text-slate-400", text_color: "text-slate-400", sub_color: "text-slate-400/70", label: "Pull request closed", sub: nil }
       when "changes_requested"

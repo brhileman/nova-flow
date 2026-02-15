@@ -7,7 +7,7 @@
   <% elsif request.post_execution? %>
     <%
       banner_config = case request.status
-      when "merged" then { bg: "bg-emerald-600/50", text: "text-emerald-200", label: "Merged" }
+      when "merged" then { bg: "bg-purple-600/50", text: "text-purple-200", label: "Merged" }
       when "closed" then { bg: "bg-slate-600/50", text: "text-slate-300", label: "Closed" }
       when "changes_requested" then { bg: "bg-orange-600/50", text: "text-orange-200", label: "Changes Requested" }
       else { bg: "bg-cyan-600/50", text: "text-cyan-200", label: "In Review" }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_15_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_15_000004) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -111,6 +111,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_15_000003) do
     t.string "pr_checks_status"
     t.text "pr_checks_summary"
     t.integer "pr_commit_count", default: 0
+    t.boolean "pr_draft", default: false
     t.string "pr_head_branch"
     t.string "pr_head_sha"
     t.datetime "pr_last_pushed_at"
