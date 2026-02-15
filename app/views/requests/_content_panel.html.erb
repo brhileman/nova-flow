@@ -5,7 +5,9 @@
   <% case active_panel %>
   <% when 'plan' %>
     <%# Request Plan view %>
-    <%= render "plan_editor", request: request %>
+    <div id="plan_editor_panel" class="flex-1 flex flex-col min-h-0">
+      <%= render "plan_editor", request: request %>
+    </div>
     
   <% when 'design' %>
     <%# Design Guidance view %>

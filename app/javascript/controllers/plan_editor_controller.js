@@ -1,80 +1,182 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Handles the editable plan textarea with auto-save functionality
+// Plan editor controller
+// Handles: edit/preview toggle, auto-save, follow-up messages to planning agent,
+// and polling during agent generation (mirrors technical plan controller pattern)
 export default class extends Controller {
-  static targets = ["textarea", "status", "editMode", "previewMode", "previewContent", "editBtn", "previewBtn"]
-  static values = { 
-    url: String,
+  static targets = [
+    // Editor
+    "textarea", "status", "editMode", "previewMode", "previewContent", "editBtn", "previewBtn",
+    // Follow-up
+    "followupInput", "sendBtn"
+  ]
+
+  static values = {
+    url: String,            // Auto-save endpoint
+    commentUrl: String,     // Follow-up message endpoint
+    pollUrl: String,        // Polling endpoint
+    pollingActive: { type: Boolean, default: false },
     lastSaved: String
   }
 
   connect() {
+    // Auto-save state
     this.saveTimeout = null
     this.pendingSave = false
     this.retryCount = 0
     this.maxRetries = 3
-    this.isPreviewMode = true  // Default to preview mode
-    
-    // Initialize lastSaved with current content
+    this.isPreviewMode = true
+
+    // Initialize last saved content
     if (this.hasTextareaTarget) {
       this.lastSavedValue = this.textareaTarget.value
     }
-    
-    // Set up before unload warning
-    window.addEventListener("beforeunload", this.beforeUnload.bind(this))
+
+    // Start polling if active (generating state)
+    if (this.pollingActiveValue) {
+      this.startPolling()
+    }
+
+    // Unsaved changes warning
+    this.boundBeforeUnload = this.beforeUnload.bind(this)
+    window.addEventListener("beforeunload", this.boundBeforeUnload)
   }
 
   disconnect() {
+    this.stopPolling()
     this.stopSaveTimeout()
-    window.removeEventListener("beforeunload", this.beforeUnload.bind(this))
+    window.removeEventListener("beforeunload", this.boundBeforeUnload)
   }
 
-  // Toggle to preview mode
+  // ============ FOLLOW-UP MESSAGES ============
+
+  async sendFollowup() {
+    if (!this.hasFollowupInputTarget || !this.commentUrlValue) return
+
+    const message = this.followupInputTarget.value.trim()
+    if (!message) return
+
+    // Disable input and button
+    this.followupInputTarget.value = ""
+    this.followupInputTarget.disabled = true
+    if (this.hasSendBtnTarget) {
+      this.sendBtnTarget.disabled = true
+      this.sendBtnTarget.classList.add("opacity-50")
+    }
+
+    try {
+      const response = await fetch(this.commentUrlValue, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "text/vnd.turbo-stream.html",
+          "X-CSRF-Token": this.csrfToken
+        },
+        body: new URLSearchParams({ message: message })
+      })
+
+      if (response.ok) {
+        const html = await response.text()
+        // This turbo stream replaces plan_editor_panel with the generating state,
+        // which disconnects this controller and connects a new one with polling active
+        Turbo.renderStreamMessage(html)
+      } else {
+        // Restore input on failure
+        this.followupInputTarget.value = message
+        this.followupInputTarget.disabled = false
+        if (this.hasSendBtnTarget) {
+          this.sendBtnTarget.disabled = false
+          this.sendBtnTarget.classList.remove("opacity-50")
+        }
+      }
+    } catch (error) {
+      console.error("[PlanEditor] Followup error:", error)
+      this.followupInputTarget.value = message
+      this.followupInputTarget.disabled = false
+      if (this.hasSendBtnTarget) {
+        this.sendBtnTarget.disabled = false
+        this.sendBtnTarget.classList.remove("opacity-50")
+      }
+    }
+  }
+
+  // ============ POLLING (Generating State) ============
+
+  startPolling() {
+    if (this.polling || !this.pollUrlValue) return
+    console.log("[PlanEditor] Starting polling")
+    this.poll()
+    this.polling = setInterval(() => this.poll(), 3000)
+  }
+
+  stopPolling() {
+    if (this.polling) {
+      console.log("[PlanEditor] Stopping polling")
+      clearInterval(this.polling)
+      this.polling = null
+    }
+  }
+
+  async poll() {
+    if (!this.pollUrlValue) return
+
+    try {
+      const response = await fetch(this.pollUrlValue, {
+        headers: {
+          "Accept": "text/vnd.turbo-stream.html",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      })
+
+      if (response.ok) {
+        const html = await response.text()
+        if (html.trim()) {
+          // The turbo stream may replace plan_editor_panel, which disconnects
+          // this controller (stopping polling) and connects a new one in ready state
+          Turbo.renderStreamMessage(html)
+        }
+      }
+    } catch (error) {
+      console.error("[PlanEditor] Polling error:", error)
+    }
+  }
+
+  // ============ EDIT/PREVIEW TOGGLE ============
+
   showPreview() {
     if (this.isPreviewMode) return
     this.isPreviewMode = true
-    
+
     // Update preview content with current textarea value
     if (this.hasPreviewContentTarget && this.hasTextareaTarget) {
       const content = this.textareaTarget.value
       if (content) {
-        // Simple markdown rendering for preview
         this.previewContentTarget.innerHTML = this.renderMarkdown(content)
       } else {
         this.previewContentTarget.innerHTML = '<p class="text-slate-500 italic">No plan content yet.</p>'
       }
     }
-    
-    // Toggle visibility
+
     if (this.hasEditModeTarget) this.editModeTarget.classList.add("hidden")
     if (this.hasPreviewModeTarget) this.previewModeTarget.classList.remove("hidden")
-    
-    // Update button styles
     this.updateToggleButtons()
   }
 
-  // Toggle to edit mode
   showEdit() {
     if (!this.isPreviewMode) return
     this.isPreviewMode = false
-    
-    // Toggle visibility
+
     if (this.hasPreviewModeTarget) this.previewModeTarget.classList.add("hidden")
     if (this.hasEditModeTarget) this.editModeTarget.classList.remove("hidden")
-    
-    // Update button styles
     this.updateToggleButtons()
-    
-    // Focus textarea
-    if (this.hasTextareaTarget) {
-      this.textareaTarget.focus()
-    }
+
+    if (this.hasTextareaTarget) this.textareaTarget.focus()
   }
 
   updateToggleButtons() {
     const activeClass = "bg-slate-700 text-white"
     const inactiveClass = "text-slate-400 hover:text-white"
-    
+
     if (this.hasEditBtnTarget) {
       this.editBtnTarget.className = `px-3 py-1 text-xs font-medium rounded transition-colors ${this.isPreviewMode ? inactiveClass : activeClass}`
     }
@@ -83,78 +185,33 @@ export default class extends Controller {
     }
   }
 
-  // Simple client-side markdown rendering
-  renderMarkdown(text) {
-    if (!text) return ""
-    
-    return text
-      // Headers
-      .replace(/^### (.+)$/gm, '<h3 class="text-base font-semibold text-slate-200 mt-4 mb-2">$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2 class="text-lg font-semibold text-slate-100 mt-6 mb-3 border-b border-slate-700 pb-2">$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold text-white mt-6 mb-4">$1</h1>')
-      // Bold
-      .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-slate-100">$1</strong>')
-      // Italic
-      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      // Code blocks
-      .replace(/```([^`]+)```/gs, '<pre class="bg-slate-900 p-3 rounded-md text-sm overflow-x-auto my-3 text-slate-300"><code>$1</code></pre>')
-      // Inline code
-      .replace(/`([^`]+)`/g, '<code class="bg-slate-900 px-1.5 py-0.5 rounded text-sm text-cyan-400">$1</code>')
-      // Checkboxes
-      .replace(/^- \[ \] (.+)$/gm, '<div class="flex items-start gap-2 my-1"><span class="text-slate-500">☐</span><span>$1</span></div>')
-      .replace(/^- \[x\] (.+)$/gim, '<div class="flex items-start gap-2 my-1"><span class="text-emerald-400">☑</span><span class="line-through text-slate-500">$1</span></div>')
-      // Unordered lists
-      .replace(/^- (.+)$/gm, '<li class="ml-4 my-1">$1</li>')
-      // Ordered lists
-      .replace(/^(\d+)\. (.+)$/gm, '<li class="ml-4 my-1"><span class="text-slate-400 mr-2">$1.</span>$2</li>')
-      // Horizontal rules
-      .replace(/^---$/gm, '<hr class="border-slate-700 my-4">')
-      // Line breaks (convert double newlines to paragraphs, single to <br>)
-      .replace(/\n\n/g, '</p><p class="my-2 text-slate-300">')
-      .replace(/\n/g, '<br>')
-      // Wrap in paragraph
-      .replace(/^/, '<p class="my-2 text-slate-300">')
-      .replace(/$/, '</p>')
-  }
+  // ============ AUTO-SAVE ============
 
-  // Called on input events from textarea
   contentChanged() {
-    // Skip if content unchanged
-    if (this.textareaTarget.value === this.lastSavedValue) {
-      return
-    }
-    
-    // Cancel any pending save
+    if (!this.hasTextareaTarget) return
+    if (this.textareaTarget.value === this.lastSavedValue) return
+
     this.stopSaveTimeout()
-    
-    // Debounce - wait 800ms after user stops typing
     this.saveTimeout = setTimeout(() => this.save(), 800)
-    
-    // Show "unsaved" indicator
     this.showStatus("Unsaved changes...", "warning")
   }
 
   async save() {
     if (!this.hasTextareaTarget || !this.urlValue) return
-    
+
     const content = this.textareaTarget.value
-    
-    // Skip if content hasn't changed
-    if (content === this.lastSavedValue) {
-      return
-    }
-    
+    if (content === this.lastSavedValue) return
+
     this.pendingSave = true
     this.showStatus("Saving...", "info")
-    
+
     try {
       await this.saveWithRetry(content)
       this.lastSavedValue = content
       this.pendingSave = false
       this.retryCount = 0
       this.showStatus("Saved", "success")
-      
-      // Clear the saved status after 3 seconds
+
       setTimeout(() => {
         if (!this.pendingSave && !this.hasUnsavedChanges()) {
           this.clearStatus()
@@ -167,10 +224,9 @@ export default class extends Controller {
   }
 
   async saveWithRetry(content) {
-    const maxAttempts = this.maxRetries
     let lastError = null
-    
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+
+    for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       try {
         const response = await fetch(this.urlValue, {
           method: "PATCH",
@@ -178,39 +234,31 @@ export default class extends Controller {
             "Content-Type": "application/json",
             "X-CSRF-Token": this.csrfToken
           },
-          body: JSON.stringify({
-            plan_content: content
-          })
+          body: JSON.stringify({ plan_content: content })
         })
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
-        }
-        
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
         const data = await response.json()
-        if (data.success) {
-          return data
-        } else {
-          throw new Error(data.error || "Save failed")
-        }
+        if (data.success) return data
+        throw new Error(data.error || "Save failed")
       } catch (error) {
         lastError = error
         this.retryCount++
-        
-        if (attempt < maxAttempts - 1) {
-          // Exponential backoff: 1s, 2s, 4s
+        if (attempt < this.maxRetries - 1) {
           const delay = Math.pow(2, attempt) * 1000
-          this.showStatus(`Save failed, retrying... (${attempt + 1}/${maxAttempts})`, "warning")
+          this.showStatus(`Save failed, retrying... (${attempt + 1}/${this.maxRetries})`, "warning")
           await this.sleep(delay)
         }
       }
     }
-    
+
     throw lastError
   }
 
-  // Manual retry when clicking on error status
-  retryStatus(event) {
+  // ============ HELPERS ============
+
+  retryStatus() {
     if (this.hasUnsavedChanges()) {
       this.save()
     }
@@ -224,24 +272,24 @@ export default class extends Controller {
   beforeUnload(event) {
     if (this.pendingSave || this.hasUnsavedChanges()) {
       event.preventDefault()
-      event.returnValue = "You have unsaved changes. Are you sure you want to leave?"
+      event.returnValue = "You have unsaved changes."
       return event.returnValue
     }
   }
 
   showStatus(message, type = "info") {
     if (!this.hasStatusTarget) return
-    
+
     const colors = {
       info: "text-slate-400",
       success: "text-emerald-400",
       warning: "text-amber-400",
       error: "text-red-400 cursor-pointer hover:underline"
     }
-    
+
     this.statusTarget.textContent = message
     this.statusTarget.className = `text-xs ${colors[type] || colors.info}`
-    
+
     if (type === "error") {
       this.statusTarget.setAttribute("data-action", "click->plan-editor#retryStatus")
     } else {
@@ -250,9 +298,7 @@ export default class extends Controller {
   }
 
   clearStatus() {
-    if (this.hasStatusTarget) {
-      this.statusTarget.textContent = ""
-    }
+    if (this.hasStatusTarget) this.statusTarget.textContent = ""
   }
 
   stopSaveTimeout() {
@@ -264,6 +310,29 @@ export default class extends Controller {
 
   sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms))
+  }
+
+  // Simple client-side markdown rendering for preview
+  renderMarkdown(text) {
+    if (!text) return ""
+
+    return text
+      .replace(/^### (.+)$/gm, '<h3 class="text-base font-semibold text-slate-200 mt-4 mb-2">$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2 class="text-lg font-semibold text-slate-100 mt-6 mb-3 border-b border-slate-700 pb-2">$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold text-white mt-6 mb-4">$1</h1>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-slate-100">$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/```([^`]+)```/gs, '<pre class="bg-slate-900 p-3 rounded-md text-sm overflow-x-auto my-3 text-slate-300"><code>$1</code></pre>')
+      .replace(/`([^`]+)`/g, '<code class="bg-slate-900 px-1.5 py-0.5 rounded text-sm text-cyan-400">$1</code>')
+      .replace(/^- \[ \] (.+)$/gm, '<div class="flex items-start gap-2 my-1"><span class="text-slate-500">☐</span><span>$1</span></div>')
+      .replace(/^- \[x\] (.+)$/gim, '<div class="flex items-start gap-2 my-1"><span class="text-emerald-400">☑</span><span class="line-through text-slate-500">$1</span></div>')
+      .replace(/^- (.+)$/gm, '<li class="ml-4 my-1">$1</li>')
+      .replace(/^(\d+)\. (.+)$/gm, '<li class="ml-4 my-1"><span class="text-slate-400 mr-2">$1.</span>$2</li>')
+      .replace(/^---$/gm, '<hr class="border-slate-700 my-4">')
+      .replace(/\n\n/g, '</p><p class="my-2 text-slate-300">')
+      .replace(/\n/g, '<br>')
+      .replace(/^/, '<p class="my-2 text-slate-300">')
+      .replace(/$/, '</p>')
   }
 
   get csrfToken() {

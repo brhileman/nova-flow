@@ -30,6 +30,9 @@ export default class extends Controller {
     if (urlInput) {
       urlInput.focus()
     }
+
+    // Dispatch changed event for auto-save
+    this.dispatch("changed")
   }
 
   remove(event) {
@@ -55,5 +58,8 @@ export default class extends Controller {
       // New row, just remove it
       row.remove()
     }
+
+    // Dispatch changed event for auto-save
+    this.dispatch("changed")
   }
 }

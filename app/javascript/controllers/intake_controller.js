@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { createLoadingTextRotator } from "utils/loading_messages"
 
 // Handles the ephemeral intake flow before a Request record is created
 // Flow: Input -> Processing -> (if clarification needed) Chat -> Create Request
@@ -22,10 +23,13 @@ export default class extends Controller {
     this.agentId = null
     this.pollInterval = null
     this.originalInput = null
+    this.loadingTextRotator = null
+    this.loadingTextDelayTimeout = null
   }
 
   disconnect() {
     this.stopPolling()
+    this.stopLoadingTextRotation()
   }
 
   // Called when user clicks "Submit Request"
@@ -158,6 +162,9 @@ export default class extends Controller {
 
   updateStatus(status) {
     if (this.hasProcessingStatusTarget) {
+      // Don't overwrite the fun rotating messages while processing
+      if (status === "processing" && this.loadingTextRotator) return
+
       const statusMessages = {
         processing: "Agent is analyzing your request...",
         needs_clarification: "Agent needs more information...",
@@ -254,9 +261,11 @@ export default class extends Controller {
     if (this.hasChatAreaTarget) {
       this.chatAreaTarget.classList.add("hidden")
     }
+    this.startLoadingTextRotationWithDelay()
   }
 
   showChat() {
+    this.stopLoadingTextRotation()
     this.inputFormTarget.classList.add("hidden")
     this.processingAreaTarget.classList.add("hidden")
     this.chatAreaTarget.classList.remove("hidden")
@@ -264,6 +273,7 @@ export default class extends Controller {
   }
 
   showError(message) {
+    this.stopLoadingTextRotation()
     alert(message)
     // Reset to input form
     this.processingAreaTarget.classList.add("hidden")
@@ -271,6 +281,28 @@ export default class extends Controller {
       this.chatAreaTarget.classList.add("hidden")
     }
     this.inputFormTarget.classList.remove("hidden")
+  }
+
+  // Start rotating fun loading messages after a 5-second delay
+  startLoadingTextRotationWithDelay() {
+    this.stopLoadingTextRotation()
+    if (this.hasProcessingStatusTarget) {
+      this.loadingTextDelayTimeout = setTimeout(() => {
+        this.loadingTextRotator = createLoadingTextRotator(this.processingStatusTarget)
+        this.loadingTextRotator.start()
+      }, 5000)
+    }
+  }
+
+  stopLoadingTextRotation() {
+    if (this.loadingTextDelayTimeout) {
+      clearTimeout(this.loadingTextDelayTimeout)
+      this.loadingTextDelayTimeout = null
+    }
+    if (this.loadingTextRotator) {
+      this.loadingTextRotator.stop()
+      this.loadingTextRotator = null
+    }
   }
 
   scrollToBottom() {

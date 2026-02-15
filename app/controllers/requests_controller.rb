@@ -47,10 +47,15 @@ class RequestsController < ApplicationController
   def create
     @request = current_project.requests.build(request_params)
     @request.created_by = current_user
-    # Request is created with plan_ready status (intake happens before creation)
+    # Carry over the intake agent so follow-up messages continue the same conversation
+    @request.planning_agent_id = session[:intake_agent_id]
 
     ActiveRecord::Base.transaction do
       if @request.save
+        # Clear the intake session now that the request owns the agent
+        session.delete(:intake_agent_id)
+        session.delete(:intake_original_input)
+
         # Create the plan record if plan content was provided
         if params[:plan_content].present?
           @request.plans.create!(
@@ -103,16 +108,19 @@ class RequestsController < ApplicationController
     )
 
     # Determine which agent to use based on phase
+    @planning_followup_sent = false
     if @request.in_planning_phase?
-      # Use plan refinement agent
-      agent_id = @request.planning_agent_id
-      if agent_id.present?
+      # Use plan refinement agent (same agent that generated the original plan during intake)
+      if @request.planning_agent_id.present?
         begin
           agent = Agents::PlanRefinementAgent.new(@request)
           agent.followup(message)
+          @planning_followup_sent = true
         rescue StandardError => e
           Rails.logger.error "[Nova Flow] Failed to send followup to planning agent: #{e.message}"
         end
+      else
+        Rails.logger.warn "[Nova Flow] No planning agent for request #{@request.id} — follow-up message not sent"
       end
     elsif (@request.execution_in_progress? || @request.completed?) && @request.execution_agent_id.present?
       # Use execution agent (during execution or for follow-up changes after completion)
@@ -133,7 +141,7 @@ class RequestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
+        streams = [
           turbo_stream.update("chat_thread_#{@request.id}", partial: "chat_thread", locals: { request: @request, conversation: @conversation }),
           turbo_stream.update("build_log_messages_#{@request.id}", partial: "build_log_messages", locals: { request: @request, conversation: @conversation }),
           turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
@@ -141,6 +149,13 @@ class RequestsController < ApplicationController
           turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
           turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
         ]
+
+        # Show generating state on plan editor when planning follow-up was sent
+        if @planning_followup_sent
+          streams << turbo_stream.update("plan_editor_panel", partial: "plan_editor", locals: { request: @request, generating: true })
+        end
+
+        render turbo_stream: streams
       end
       format.html { redirect_to @request }
     end
@@ -277,11 +292,17 @@ class RequestsController < ApplicationController
       check_and_transition_agent_status
     end
 
+    # Check if planning agent has finished and extract updated plan
+    @planning_agent_finished = false
+    if @request.in_planning_phase? && @request.planning_agent_id.present?
+      check_planning_agent_status
+    end
+
     @conversation = fetch_conversation
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
+        streams = [
           turbo_stream.update("chat_thread_#{@request.id}", partial: "chat_thread", locals: { request: @request, conversation: @conversation }),
           turbo_stream.update("build_log_messages_#{@request.id}", partial: "build_log_messages", locals: { request: @request, conversation: @conversation }),
           turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
@@ -289,6 +310,13 @@ class RequestsController < ApplicationController
           turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
           turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
         ]
+
+        # When planning agent has finished, replace plan editor with updated content (stops polling)
+        if @planning_agent_finished
+          streams << turbo_stream.update("plan_editor_panel", partial: "plan_editor", locals: { request: @request.reload })
+        end
+
+        render turbo_stream: streams
       end
       format.html { redirect_to @request }
     end
@@ -398,6 +426,71 @@ class RequestsController < ApplicationController
     end
 
     @request.reload
+  end
+
+  # Check if the planning agent has finished after a follow-up.
+  # When finished, extract the updated plan from the conversation and save it.
+  def check_planning_agent_status
+    return unless @request.planning_agent_id
+
+    begin
+      client = CursorApi::Client.new
+      agent = client.get_agent(@request.planning_agent_id)
+      agent_status = agent["status"]&.to_s&.upcase
+
+      if agent_status == "FINISHED"
+        # Extract updated plan from the last assistant message
+        conv = client.get_conversation(@request.planning_agent_id)
+        messages = conv["messages"] || []
+        last_agent_msg = messages.reverse.find { |m| m["type"] == "assistant_message" }
+
+        if last_agent_msg
+          updated_plan = extract_plan_from_agent_response(last_agent_msg["text"])
+
+          if updated_plan.present?
+            plan = @request.latest_plan || @request.plans.build(created_by: @request.created_by)
+            plan.content = updated_plan
+            plan.save!
+
+            # Re-extract structured data from the updated plan
+            extracted = PlanExtractor.new(updated_plan).extract
+            @request.update!(extracted)
+
+            Rails.logger.info "[Nova Flow] Updated plan for request #{@request.id} from planning agent"
+          end
+        end
+
+        @planning_agent_finished = true
+      end
+    rescue CursorApi::Client::Error => e
+      Rails.logger.error "[Nova Flow] Failed to check planning agent status: #{e.message}"
+    rescue StandardError => e
+      Rails.logger.error "[Nova Flow] Error processing planning agent response: #{e.message}"
+    end
+  end
+
+  # Extract the updated plan content from the planning agent's response.
+  # The agent is instructed to output the complete revised plan in a clearly marked section.
+  def extract_plan_from_agent_response(content)
+    return nil unless content.present?
+
+    # Try to find "## Request Details" section (same format as intake)
+    if (start = content.index("## Request Details"))
+      return content[start..].gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+    end
+
+    # Try to find "## Plan" or "## Updated Plan" section
+    if (match = content.match(/^(##\s+(?:Updated\s+)?Plan\b.*)/mi))
+      return match[1].gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+    end
+
+    # Fallback: if response contains markdown headers, use the whole thing
+    # (the agent was asked to output the complete revised plan)
+    if content.match?(/^##\s+/m)
+      return content.gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+    end
+
+    nil
   end
 
   def save_execution_from_agent

@@ -15,10 +15,6 @@
       <span class="text-sm text-slate-400">Technical plan locked — Build has started</span>
     </div>
 
-    <div class="flex-shrink-0 flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
-    </div>
-
     <div class="flex-1 min-h-0 overflow-y-auto">
       <div class="prose prose-sm prose-invert max-w-none p-4 bg-slate-800 border border-slate-700 rounded-lg
                   prose-headings:text-slate-100 prose-h1:text-xl prose-h1:font-bold prose-h1:border-b prose-h1:border-slate-700 prose-h1:pb-2 prose-h1:mb-4
@@ -151,8 +147,7 @@ Examples:
        data-technical-plan-followup-url-value="<%= followup_request_technical_guidance_path(request) %>"
        data-technical-plan-poll-url-value="<%= poll_request_technical_guidance_path(request) %>">
 
-    <div class="flex-shrink-0 flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
+    <div class="flex-shrink-0 flex items-center justify-end mb-4">
       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-900/50 text-amber-400">
         Needs input
       </span>
@@ -191,7 +186,7 @@ Examples:
     </div>
 
     <%# Chat input %>
-    <div class="flex-shrink-0 border-t border-slate-700 pt-4">
+    <div class="flex-shrink-0 border-t border-slate-700 pt-4 px-[15px]">
       <div class="flex gap-2">
         <input type="text"
                data-technical-plan-target="followupInput"
@@ -217,8 +212,7 @@ Examples:
        data-technical-plan-last-saved-value="<%= technical_guidance.plan_content %>">
 
     <%# Header - fixed at top %>
-    <div class="flex-shrink-0 flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold text-white">Technical Plan</h2>
+    <div class="flex-shrink-0 flex items-center justify-end mb-4">
       <div class="flex items-center gap-3">
         <span data-technical-plan-target="status" class="text-xs text-slate-400"></span>
         <%# Edit/Preview toggle %>
@@ -275,7 +269,7 @@ Examples:
 
     <%# Agent prompt section - fixed at bottom (only in planning phase) %>
     <% if request.plan_ready? %>
-      <div class="flex-shrink-0 border-t border-slate-700 pt-4">
+      <div class="flex-shrink-0 border-t border-slate-700 pt-4 px-[15px]">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-sm font-medium text-slate-300">Chat with agent to update technical plan</h3>
         </div>

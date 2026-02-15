@@ -18,8 +18,8 @@ class PlanExtractor
 
   # Status markers that the agent outputs
   STATUS_PATTERN = /STATUS:\s*(needs_clarification|clarified)/i
-  # Extract the Implementation Plan section
-  PLAN_SECTION_PATTERN = /## Implementation Plan\s*\n(.*?)(?=\n---\s*\nSTATUS:|\z)/im
+  # Extract the Request Details section
+  PLAN_SECTION_PATTERN = /## Request Details\s*\n(.*?)(?=\n---\s*\nSTATUS:|\z)/im
 
   def initialize(content)
     @content = content || ""
@@ -36,7 +36,7 @@ class PlanExtractor
     match[1].downcase.to_sym
   end
 
-  # Extract just the Implementation Plan section from the full response
+  # Extract just the Request Details section from the full response
   # @return [String, nil] The plan content or nil if not found
   def self.extract_plan_section(content)
     return nil if content.blank?

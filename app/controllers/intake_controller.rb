@@ -124,7 +124,7 @@ class IntakeController < ApplicationController
     # Check for plan markers FIRST (agent outputs "STATUS: clarified" when plan is ready)
     # This must come before clarification check to avoid false positives from conversation history
     if content.match?(/STATUS:\s*clarified/i) ||
-       content.include?("## Implementation Plan") ||
+       content.include?("## Request Details") ||
        content.include?("## Plan") ||
        content.include?("### Tasks") ||
        content.include?("## Summary")
@@ -151,7 +151,7 @@ class IntakeController < ApplicationController
 
     # Strip any preamble text before the plan heading
     # (e.g., "Thank you for the clarification! I now have a complete understanding...")
-    plan_start = content.index("## Implementation Plan")
+    plan_start = content.index("## Request Details")
     content = content[plan_start..] if plan_start
 
     # Remove status markers and return the plan content

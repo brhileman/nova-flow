@@ -57,7 +57,7 @@ module Agents
       Ask as many rounds of questions as needed. It is far better to ask
       3 rounds of focused questions than to produce a plan based on assumptions.
 
-      ### 2. Create the Implementation Plan
+      ### 2. Create the Request Details
 
       Only produce a plan when you are confident you understand the full scope.
       Focus on WHAT needs to be built and WHY — scope, user stories, scenarios,
@@ -72,12 +72,12 @@ module Agents
       ---
       STATUS: needs_clarification
 
-      **If you have complete clarity**, provide a structured Implementation Plan.
+      **If you have complete clarity**, provide the structured Request Details.
       Start your response DIRECTLY with the plan — do NOT include any preamble,
       acknowledgment, or conversational text before it:
 
       ---
-      ## Implementation Plan
+      ## Request Details
 
       [Full plan content - see format below]
 
@@ -164,10 +164,10 @@ module Agents
          Multiple rounds of questions are expected and encouraged.
       3. When user provides additional information, update the plan and
          output the full plan again
-      4. After providing an Implementation Plan, STOP and wait for approval
+      4. After providing the Request Details, STOP and wait for approval
       5. Do NOT write code or begin implementation until explicitly told to proceed
 
-      The Implementation Plan will be saved and shown to the team for review.
+      The Request Details will be saved and shown to the team for review.
       Make it complete and accurate.
     PROMPT
 

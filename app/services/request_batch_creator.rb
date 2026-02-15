@@ -150,7 +150,7 @@ class RequestBatchCreator
     type = request_data[:type] || "new"
 
     <<~PLAN
-      ## Implementation Plan
+      ## Request Details
 
       **Title:** #{request_data[:title]}
 

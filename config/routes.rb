@@ -64,7 +64,10 @@ Rails.application.routes.draw do
     end
 
     # Nested singular resources for guidance (one per request)
-    resource :design_guidance, only: [ :create, :update ]
+    resource :design_guidance, only: [ :create, :update ] do
+      patch :autosave       # Auto-save specs and figma links (JSON)
+      post :upload_images   # Auto-upload images (multipart)
+    end
     resource :technical_guidance, only: [] do
       post :generate
       post :followup

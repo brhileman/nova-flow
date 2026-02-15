@@ -1,10 +1,14 @@
-<%# Design guidance form with multiple Figma links %>
+<%# Design guidance form with auto-save for specs, figma links, and images %>
 <% design_guidance = request.design_guidance || request.build_design_guidance %>
 <% locked = request.in_execution_phase? %>
 
 <div class="flex-1 flex flex-col h-full">
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-lg font-semibold text-white">Design Guidance</h2>
+    <%# Auto-save status indicator (only in edit mode) — filled by JS via id %>
+    <% unless locked %>
+      <span id="design-guidance-status-<%= request.id %>" class="text-xs"></span>
+    <% end %>
   </div>
   
   <%# Locked banner when in execution phase %>
@@ -74,22 +78,24 @@
     </div>
   <% else %>
   
-  <%= form_with model: [request, design_guidance], 
-      url: design_guidance.persisted? ? request_design_guidance_path(request) : request_design_guidance_path(request),
-      method: design_guidance.persisted? ? :patch : :post,
-      local: true,
-      class: "flex-1 flex flex-col space-y-6" do |f| %>
+  <%# Editable form with auto-save (no submit button needed) %>
+  <div data-controller="design-guidance"
+       data-design-guidance-autosave-url-value="<%= autosave_request_design_guidance_path(request) %>"
+       data-design-guidance-upload-url-value="<%= upload_images_request_design_guidance_path(request) %>"
+       data-design-guidance-status-id-value="design-guidance-status-<%= request.id %>"
+       class="flex-1 flex flex-col space-y-6">
     
-    <%# Specifications textarea %>
+    <%# Specifications textarea with auto-save %>
     <div>
       <label class="block text-sm font-medium text-slate-300 mb-2">Design Specifications</label>
-      <%= f.text_area :specifications, 
-          placeholder: "Enter design notes, constraints, or specifications...",
-          rows: 4,
-          class: "w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
+      <textarea data-design-guidance-target="specs"
+                data-action="input->design-guidance#specsChanged"
+                placeholder="Enter design notes, constraints, or specifications..."
+                rows="4"
+                class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"><%= design_guidance.specifications %></textarea>
     </div>
     
-    <%# Figma links section %>
+    <%# Figma links section with auto-save on blur/change %>
     <div data-controller="figma-links">
       <label class="block text-sm font-medium text-slate-300 mb-2">Figma Links</label>
       
@@ -97,25 +103,29 @@
         <% if design_guidance.figma_links.any? %>
           <% design_guidance.figma_links.each_with_index do |link, index| %>
             <div data-figma-links-target="row" class="flex gap-2 items-start bg-slate-800 p-3 rounded-lg">
-              <%= f.fields_for :figma_links, link, index: index do |fl| %>
-                <%= fl.hidden_field :id %>
-                <%= fl.hidden_field :position, value: index %>
-                <div class="flex-1 space-y-2">
-                  <%= fl.text_field :url, 
-                      placeholder: "https://figma.com/...",
-                      class: "w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
-                  <%= fl.text_field :description, 
-                      placeholder: "Description (e.g., 'Main dashboard wireframe')",
-                      class: "w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
-                </div>
-                <button type="button" 
-                        data-action="figma-links#remove"
-                        class="p-2 text-slate-400 hover:text-red-400 transition-colors">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              <% end %>
+              <input type="hidden" name="design_guidance[figma_links_attributes][<%= index %>][id]" value="<%= link.id %>">
+              <input type="hidden" name="design_guidance[figma_links_attributes][<%= index %>][position]" value="<%= index %>">
+              <div class="flex-1 space-y-2">
+                <input type="text" 
+                       name="design_guidance[figma_links_attributes][<%= index %>][url]"
+                       value="<%= link.url %>"
+                       placeholder="https://figma.com/..."
+                       data-action="blur->design-guidance#figmaLinkChanged"
+                       class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                <input type="text" 
+                       name="design_guidance[figma_links_attributes][<%= index %>][description]"
+                       value="<%= link.description %>"
+                       placeholder="Description (e.g., 'Main dashboard wireframe')"
+                       data-action="blur->design-guidance#figmaLinkChanged"
+                       class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+              </div>
+              <button type="button" 
+                      data-action="figma-links#remove"
+                      class="p-2 text-slate-400 hover:text-red-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
             </div>
           <% end %>
         <% end %>
@@ -128,10 +138,12 @@
             <input type="text" 
                    name="design_guidance[figma_links_attributes][NEW_INDEX][url]" 
                    placeholder="https://figma.com/..."
+                   data-action="blur->design-guidance#figmaLinkChanged"
                    class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
             <input type="text" 
                    name="design_guidance[figma_links_attributes][NEW_INDEX][description]" 
                    placeholder="Description (e.g., 'Main dashboard wireframe')"
+                   data-action="blur->design-guidance#figmaLinkChanged"
                    class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
             <input type="hidden" name="design_guidance[figma_links_attributes][NEW_INDEX][position]" value="NEW_INDEX">
           </div>
@@ -155,32 +167,67 @@
       </button>
     </div>
     
-    <%# Design images %>
-    <div>
+    <%# Design images with auto-upload %>
+    <div data-controller="image-upload">
       <label class="block text-sm font-medium text-slate-300 mb-2">Design Images</label>
       
-      <% if design_guidance.images.attached? %>
-        <div class="grid grid-cols-2 gap-2 mb-3">
+      <%# Existing uploaded images %>
+      <div data-design-guidance-target="existingImages" 
+           class="grid grid-cols-3 gap-2 mb-3 <%= 'hidden' unless design_guidance.images.attached? %>">
+        <% if design_guidance.images.attached? %>
           <% design_guidance.images.each do |image| %>
             <div class="relative group">
-              <%= image_tag url_for(image), class: "w-full h-32 object-cover rounded-lg" %>
+              <%= image_tag url_for(image), class: "w-full h-28 object-cover rounded-lg border border-slate-700" %>
+              <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                <span class="text-xs text-white bg-slate-900/80 rounded px-2 py-1">Saved</span>
+              </div>
             </div>
           <% end %>
+        <% end %>
+      </div>
+
+      <%# Preview grid for newly selected files (shown briefly before upload completes) %>
+      <div data-image-upload-target="previews" class="grid grid-cols-3 gap-2 mb-3"></div>
+      <p data-image-upload-target="counter" class="text-xs text-cyan-400 mb-2 hidden"></p>
+
+      <div data-image-upload-target="dropzone"
+           data-action="dragover->image-upload#dragOver dragenter->image-upload#dragOver dragleave->image-upload#dragLeave drop->image-upload#drop"
+           class="flex justify-center px-4 pt-4 pb-4 border-2 border-slate-600 border-dashed rounded-lg hover:border-slate-500 transition-colors bg-slate-900/50">
+        <%# Full empty-state prompt — shown when no files selected %>
+        <div data-image-upload-target="emptyState" class="space-y-1 text-center">
+          <svg class="mx-auto h-10 w-10 text-slate-500" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="flex text-sm text-slate-400 justify-center">
+            <button type="button" data-action="click->image-upload#triggerInput" class="relative font-medium text-cyan-400 hover:text-cyan-300 focus:outline-none">
+              Upload files
+            </button>
+            <p class="pl-1">or drag and drop</p>
+          </div>
+          <p class="text-xs text-slate-500">PNG, JPG, GIF up to 10MB — images auto-save on upload</p>
         </div>
-      <% end %>
-      
-      <%= f.file_field :images, 
-          multiple: true,
-          accept: "image/*",
-          class: "block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-slate-700 file:text-slate-200 hover:file:bg-slate-600 file:cursor-pointer" %>
-      <p class="mt-1 text-xs text-slate-500">Upload mockups, wireframes, or design references</p>
+
+        <%# Compact add-more prompt — shown when files already selected %>
+        <div data-image-upload-target="addMoreButton" class="hidden text-center py-1">
+          <button type="button" data-action="click->image-upload#triggerInput"
+                  class="inline-flex items-center gap-2 text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors focus:outline-none">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add more images
+          </button>
+          <p class="text-xs text-slate-500 mt-1">or drag and drop onto this area</p>
+        </div>
+      </div>
+
+      <%# Hidden file input %>
+      <input type="file" 
+             multiple 
+             accept="image/*" 
+             class="sr-only"
+             data-image-upload-target="input" 
+             data-action="change->image-upload#selectFiles">
     </div>
-    
-    <%# Submit button %>
-    <div class="pt-4">
-      <%= f.submit "Save Design Guidance",
-          class: "w-full px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-medium text-sm transition-colors cursor-pointer" %>
-    </div>
-  <% end %>
+  </div>
   <% end %>
 </div>

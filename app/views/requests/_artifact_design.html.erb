@@ -1,5 +1,5 @@
 <%# 
-  Design Guidance artifact with modal form for uploading images and specs
+  Design Guidance artifact with modal form - auto-saves on change
   Locals: request (Request model)
   
   Always shown - appears as "Optional" when design is not flagged,
@@ -122,6 +122,10 @@
                   <span class="h-1.5 w-1.5 rounded-full <%= status_config[:dot_color] %>"></span>
                   <%= status_config[:label] %>
                 </span>
+                <%# Auto-save status — filled by JS via id %>
+                <% unless locked %>
+                  <span id="design-guidance-modal-status-<%= req.id %>" class="text-xs"></span>
+                <% end %>
               </div>
             </div>
           </div>
@@ -212,14 +216,12 @@
               </div>
             </div>
           <% else %>
-            <%# Form for adding/editing guidance %>
-            <%= form_with url: request_design_guidance_path(req), 
-                          method: guidance ? :patch : :post,
-                          scope: :design_guidance,
-                          local: true,
-                          multipart: true,
-                          data: { turbo: false },
-                          class: "space-y-4" do |f| %>
+            <%# Editable form with auto-save (no save button needed) %>
+            <div data-controller="design-guidance"
+                 data-design-guidance-autosave-url-value="<%= autosave_request_design_guidance_path(req) %>"
+                 data-design-guidance-upload-url-value="<%= upload_images_request_design_guidance_path(req) %>"
+                 data-design-guidance-status-id-value="design-guidance-modal-status-<%= req.id %>"
+                 class="space-y-4">
               
               <% if is_required %>
                 <div class="rounded-lg bg-amber-900/30 border border-amber-700/50 p-4 mb-4">
@@ -245,81 +247,172 @@
                     </div>
                     <div class="ml-3">
                       <h3 class="text-sm font-semibold text-slate-200">Optional Design Guidance</h3>
-                      <p class="mt-1 text-sm text-slate-400">You can add design screenshots or specifications to help guide the implementation.</p>
+                      <p class="mt-1 text-sm text-slate-400">Add design screenshots or specifications to guide the implementation. Changes auto-save.</p>
                     </div>
                   </div>
                 </div>
               <% end %>
 
-              <div>
+              <%# Design Screenshots with auto-upload %>
+              <div data-controller="image-upload">
                 <label class="block text-sm font-medium text-slate-200 mb-2">
                   Design Screenshots
                 </label>
-                <% if guidance&.images&.attached? %>
-                  <div class="grid grid-cols-2 gap-3 mb-3">
+                
+                <%# Existing uploaded images %>
+                <div data-design-guidance-target="existingImages"
+                     class="grid grid-cols-3 gap-3 mb-3 <%= 'hidden' unless guidance&.images&.attached? %>">
+                  <% if guidance&.images&.attached? %>
                     <% guidance.images.each do |image| %>
                       <div class="relative group">
-                        <%= image_tag image, class: "w-full h-32 object-cover rounded-lg border border-slate-600" %>
+                        <%= image_tag image, class: "w-full h-28 object-cover rounded-lg border border-slate-600" %>
+                        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                          <span class="text-xs text-white bg-slate-900/80 rounded px-2 py-1">Saved</span>
+                        </div>
                       </div>
                     <% end %>
-                  </div>
-                  <p class="text-xs text-slate-500 mb-2">Add more screenshots below</p>
-                <% end %>
-                <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-600 border-dashed rounded-lg hover:border-slate-500 transition-colors bg-slate-900">
-                  <div class="space-y-1 text-center">
+                  <% end %>
+                </div>
+
+                <%# Preview grid for newly selected files %>
+                <div data-image-upload-target="previews" class="grid grid-cols-3 gap-3 mb-3"></div>
+                <p data-image-upload-target="counter" class="text-xs text-cyan-400 mb-2 hidden"></p>
+
+                <div data-image-upload-target="dropzone"
+                     data-action="dragover->image-upload#dragOver dragenter->image-upload#dragOver dragleave->image-upload#dragLeave drop->image-upload#drop"
+                     class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-600 border-dashed rounded-lg hover:border-slate-500 transition-colors bg-slate-900 cursor-pointer">
+                  <%# Full empty-state prompt — shown when no files selected %>
+                  <div data-image-upload-target="emptyState" class="space-y-1 text-center">
                     <svg class="mx-auto h-12 w-12 text-slate-500" stroke="currentColor" fill="none" viewBox="0 0 48 48">
                       <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-                    <div class="flex text-sm text-slate-400">
-                      <label class="relative cursor-pointer rounded-md font-medium text-cyan-400 hover:text-cyan-300 focus-within:outline-none">
-                        <span>Upload files</span>
-                        <%= f.file_field :images, 
-                                         multiple: true, 
-                                         accept: "image/*",
-                                         class: "sr-only",
-                                         name: "design_guidance[images][]" %>
-                      </label>
+                    <div class="flex text-sm text-slate-400 justify-center">
+                      <button type="button" data-action="click->image-upload#triggerInput" class="relative font-medium text-cyan-400 hover:text-cyan-300 focus:outline-none">
+                        Upload files
+                      </button>
                       <p class="pl-1">or drag and drop</p>
                     </div>
-                    <p class="text-xs text-slate-500">PNG, JPG, GIF up to 10MB each</p>
+                    <p class="text-xs text-slate-500">PNG, JPG, GIF up to 10MB each — images auto-save on upload</p>
+                  </div>
+
+                  <%# Compact add-more prompt — shown when files already selected %>
+                  <div data-image-upload-target="addMoreButton" class="hidden text-center py-1">
+                    <button type="button" data-action="click->image-upload#triggerInput"
+                            class="inline-flex items-center gap-2 text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors focus:outline-none">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add more images
+                    </button>
+                    <p class="text-xs text-slate-500 mt-1">or drag and drop onto this area</p>
                   </div>
                 </div>
+
+                <%# Hidden file input %>
+                <input type="file"
+                       multiple
+                       accept="image/*"
+                       class="sr-only"
+                       data-image-upload-target="input"
+                       data-action="change->image-upload#selectFiles">
               </div>
 
+              <%# Design Specifications with auto-save %>
               <div>
-                <label for="design_specifications" class="block text-sm font-medium text-slate-200 mb-2">
+                <label class="block text-sm font-medium text-slate-200 mb-2">
                   Design Specifications
                 </label>
-                <%= f.text_area :specifications,
-                               id: "design_specifications",
-                               rows: 5,
-                               placeholder: "Describe the design requirements:\n- Component styles to use\n- Spacing and layout details\n- Color and typography notes\n- Interaction behaviors",
-                               class: "block w-full rounded-lg border-slate-600 bg-slate-900 shadow-sm focus:border-cyan-500 focus:ring-cyan-500 text-slate-200 placeholder:text-slate-500 px-3 py-2",
-                               value: guidance&.specifications %>
+                <textarea data-design-guidance-target="specs"
+                          data-action="input->design-guidance#specsChanged"
+                          rows="5"
+                          placeholder="Describe the design requirements:&#10;- Component styles to use&#10;- Spacing and layout details&#10;- Color and typography notes&#10;- Interaction behaviors"
+                          class="block w-full rounded-lg border-slate-600 bg-slate-900 shadow-sm focus:border-cyan-500 focus:ring-cyan-500 text-slate-200 placeholder:text-slate-500 px-3 py-2"><%= guidance&.specifications %></textarea>
               </div>
 
-              <div>
-                <label for="design_figma_url" class="block text-sm font-medium text-slate-200 mb-2">
-                  Figma Link <span class="font-normal text-slate-500">(for reference only)</span>
+              <%# Figma Links with auto-save %>
+              <div data-controller="figma-links">
+                <label class="block text-sm font-medium text-slate-200 mb-2">
+                  Figma Links <span class="font-normal text-slate-500">(for reference only)</span>
                 </label>
-                <%= f.url_field :figma_url,
-                               id: "design_figma_url",
-                               placeholder: "https://www.figma.com/file/...",
-                               class: "block w-full rounded-lg border-slate-600 bg-slate-900 shadow-sm focus:border-cyan-500 focus:ring-cyan-500 text-slate-200 placeholder:text-slate-500 px-3 py-2",
-                               value: guidance&.figma_url %>
-                <p class="mt-1 text-xs text-slate-500">This link is for team reference. The agent cannot access Figma directly.</p>
+                
+                <div data-figma-links-target="container" class="space-y-3">
+                  <% if guidance&.figma_links&.any? %>
+                    <% guidance.figma_links.each_with_index do |link, index| %>
+                      <div data-figma-links-target="row" class="flex gap-2 items-start bg-slate-900 p-3 rounded-lg">
+                        <input type="hidden" name="design_guidance[figma_links_attributes][<%= index %>][id]" value="<%= link.id %>">
+                        <input type="hidden" name="design_guidance[figma_links_attributes][<%= index %>][position]" value="<%= index %>">
+                        <div class="flex-1 space-y-2">
+                          <input type="text" 
+                                 name="design_guidance[figma_links_attributes][<%= index %>][url]"
+                                 value="<%= link.url %>"
+                                 placeholder="https://figma.com/..."
+                                 data-action="blur->design-guidance#figmaLinkChanged"
+                                 class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                          <input type="text" 
+                                 name="design_guidance[figma_links_attributes][<%= index %>][description]"
+                                 value="<%= link.description %>"
+                                 placeholder="Description (e.g., 'Main dashboard wireframe')"
+                                 data-action="blur->design-guidance#figmaLinkChanged"
+                                 class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                        </div>
+                        <button type="button" 
+                                data-action="figma-links#remove"
+                                class="p-2 text-slate-400 hover:text-red-400 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    <% end %>
+                  <% end %>
+                </div>
+
+                <%# Template for new rows %>
+                <template data-figma-links-target="template">
+                  <div data-figma-links-target="row" class="flex gap-2 items-start bg-slate-900 p-3 rounded-lg">
+                    <div class="flex-1 space-y-2">
+                      <input type="text" 
+                             name="design_guidance[figma_links_attributes][NEW_INDEX][url]" 
+                             placeholder="https://figma.com/..."
+                             data-action="blur->design-guidance#figmaLinkChanged"
+                             class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                      <input type="text" 
+                             name="design_guidance[figma_links_attributes][NEW_INDEX][description]" 
+                             placeholder="Description (e.g., 'Main dashboard wireframe')"
+                             data-action="blur->design-guidance#figmaLinkChanged"
+                             class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                      <input type="hidden" name="design_guidance[figma_links_attributes][NEW_INDEX][position]" value="NEW_INDEX">
+                    </div>
+                    <button type="button" 
+                            data-action="figma-links#remove"
+                            class="p-2 text-slate-400 hover:text-red-400 transition-colors">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </template>
+
+                <button type="button" 
+                        data-action="figma-links#add"
+                        class="mt-3 flex items-center gap-2 text-sm text-cyan-400 hover:text-cyan-300 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Add Figma link
+                </button>
+                <p class="mt-1 text-xs text-slate-500">Links are for team reference. The agent cannot access Figma directly.</p>
               </div>
 
-              <div class="pt-4 border-t border-slate-700 flex items-center justify-end gap-3">
+              <%# Close button (no save needed — everything auto-saves) %>
+              <div class="pt-4 border-t border-slate-700 flex items-center justify-end">
                 <button type="button"
                         data-action="click->modal#close"
                         class="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-700 border border-slate-600 rounded-lg hover:bg-slate-600 transition-colors">
-                  Cancel
+                  Done
                 </button>
-                <%= f.submit "Save Design Guidance",
-                            class: "px-4 py-2 text-sm font-semibold text-white bg-cyan-600 rounded-lg hover:bg-cyan-500 transition-colors cursor-pointer" %>
               </div>
-            <% end %>
+            </div>
           <% end %>
         </div>
       </div>

@@ -6,7 +6,7 @@ FactoryBot.define do
     sequence(:version) { |n| n }
     content do
       <<~CONTENT
-        ## Implementation Plan
+        ## Request Details
 
         ### 1. Create Theme Context
         - Add ThemeContext provider
