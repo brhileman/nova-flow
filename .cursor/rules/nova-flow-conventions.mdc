@@ -11,12 +11,53 @@ Nova Flow orchestrates Cursor Cloud Agents through a state machine workflow:
 **intake → planning → execution → completed**
 
 ### Core Domain Models
-- **Project**: Repository + team assignments (PM, Designer, Dev)
+- **Project**: Repository with team members (equal collaborators, no roles)
+- **ProjectMembership**: Join model connecting users to projects
+- **User**: Authenticated via Google OAuth, restricted to @launchpadlab.com
 - **Request**: A feature/bug request with state machine (AASM)
-- **Brief**: Extracted requirements from intake phase
 - **Plan**: Implementation plan with tasks
 - **Execution**: The actual implementation (PR link, etc.)
-- **Approval**: Role-based sign-off (PM approves briefs, PM+Dev approve plans)
+- **Comment**: Team and agent discussion on requests
+
+Note: There are NO roles (PM/Designer/Dev) and NO approval workflows. All project members are equal collaborators.
+
+## Infrastructure
+
+| Environment | Hosting | Database | Cache | Background Jobs |
+|---|---|---|---|---|
+| Production | Heroku (Basic dyno) | Heroku Postgres (essential-0) | Redis (heroku-redis:mini) | Solid Queue (in Puma process) |
+| Development | localhost:3001 | Supabase (remote PostgreSQL) | Memory | Solid Queue |
+
+- **Production URL**: https://nova-flow-e69ca0b6e101.herokuapp.com/
+- **Deployment**: Push to `main` on GitHub → Heroku auto-deploys
+- **Migrations**: Auto-run via `release` phase in Procfile (`bundle exec rails db:migrate`)
+- **Action Cable**: Redis in production, async in development
+- **Cache Store**: Redis in production, memory in development
+- **Cursor API**: Single shared admin account with static API key (Basic Auth)
+
+### Environment Variables (Production - Heroku Config Vars)
+- `DATABASE_URL` - Auto-set by Heroku Postgres addon
+- `REDIS_URL` - Auto-set by Heroku Redis addon
+- `RAILS_MASTER_KEY` - For credentials decryption
+- `CURSOR_API_KEY` - Cursor API key for background agents
+- `GITHUB_TOKEN` - GitHub PAT for PR status and CI logs
+- `GITHUB_WEBHOOK_SECRET` - For verifying GitHub webhook signatures
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` - Google OAuth2
+- `SOLID_QUEUE_IN_PUMA` - Runs Solid Queue inside Puma process
+
+### Environment Variables (Development - .env file)
+- `SUPABASE_DATABASE_URL` - Supabase PostgreSQL connection string
+- `CURSOR_API_KEY`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET` - Same as production
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` - Google OAuth2
+
+## Authentication
+
+- Google OAuth2 via `omniauth-google-oauth2` gem
+- Restricted to `@launchpadlab.com` emails (enforced at OAuth level via `hd` param and model validation)
+- Session-based (`session[:user_id]`)
+- `ApplicationController` has `before_action :require_authentication`
+- `SessionsController` and `WebhooksController` skip authentication
+- Login page at `/login`, callback at `/auth/google_oauth2/callback`
 
 ## Agent Pattern
 
