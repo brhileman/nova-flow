@@ -9,6 +9,7 @@ class ProjectsController < ApplicationController
 
   def create
     @project = Project.new(project_params)
+    @project.environment_configured = true
 
     if @project.save
       @project.add_member(current_user)
