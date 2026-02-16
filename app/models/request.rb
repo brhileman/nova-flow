@@ -11,7 +11,6 @@ class Request < ApplicationRecord
   has_one :design_guidance, dependent: :destroy
   has_one :technical_guidance, dependent: :destroy
   has_many :comments, dependent: :destroy
-  has_many :approvals, dependent: :destroy
 
   # Request type classification
   enum :request_type, { new_feature: 0, update: 1, fix: 2, chore: 3 }, prefix: true
@@ -31,22 +30,9 @@ class Request < ApplicationRecord
   scope :in_group, ->(group) { where(request_group: group) }
   scope :ungrouped, -> { where(request_group_id: nil) }
 
-  # Scope for requests where user is on the project team
-  scope :for_team_member, ->(user) {
-    return none unless user
-
-    joins(:project).where(
-      "projects.pm_id = :user_id OR projects.designer_id = :user_id OR projects.dev_id = :user_id",
-      user_id: user.id
-    )
-  }
-
-  # Scope for requests that need action from a specific user (based on role AND project assignment)
-  scope :needs_action_from, ->(user) {
-    return none unless user
-
-    # Filter to projects where this user is assigned — show planning and changes_requested
-    for_team_member(user).where(status: %w[plan_ready changes_requested])
+  # Scope for requests that need action (planning or changes requested)
+  scope :needs_action, -> {
+    where(status: %w[plan_ready changes_requested])
   }
 
   # Auto-assign request number and position on creation (scoped to project)
@@ -160,12 +146,6 @@ class Request < ApplicationRecord
   # Get the latest plan
   def latest_plan
     plans.order(version: :desc).first
-  end
-
-  # Check if user is on this request's team (via project assignment)
-  def user_on_team?(user)
-    return false unless user
-    [ project.pm, project.designer, project.dev ].compact.include?(user)
   end
 
   private

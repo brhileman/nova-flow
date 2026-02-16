@@ -10,11 +10,8 @@ class RequestsController < ApplicationController
 
     # Apply filters based on params
     case params[:filter]
-    when "my_projects"
-      # Requests from projects where current user is on the team
-      @requests = @requests.for_team_member(current_user)
-    when "needs_my_action"
-      @requests = @requests.needs_action_from(current_user)
+    when "needs_action"
+      @requests = @requests.needs_action
     when "in_review"
       @requests = @requests.in_review
     when "created_by_me"

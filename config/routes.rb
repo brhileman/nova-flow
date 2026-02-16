@@ -5,6 +5,12 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Authentication
+  get "login", to: "sessions#new", as: :login
+  get "/auth/google_oauth2/callback", to: "sessions#create"
+  get "/auth/failure", to: "sessions#failure"
+  delete "logout", to: "sessions#destroy", as: :logout
+
   # Nova Flow UI routes
   root "home#index"
 
@@ -15,6 +21,9 @@ Rails.application.routes.draw do
       get :context      # Show context editor
       post :context     # Save context
     end
+
+    # Project team members
+    resources :memberships, controller: "project_memberships", only: [ :create, :destroy ]
 
     # Request groups for organizing requests
     resources :request_groups, only: [ :create, :destroy ]
@@ -30,13 +39,6 @@ Rails.application.routes.draw do
         post :approve
         post :cancel
       end
-    end
-  end
-
-  # User switching (for role-based testing)
-  resources :users, only: [] do
-    member do
-      post :select
     end
   end
 

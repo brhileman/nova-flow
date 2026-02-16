@@ -37,6 +37,11 @@ gem "faraday"                 # HTTP client for Cursor API
 gem "thor"                    # CLI framework
 gem "redcarpet"               # Markdown rendering for agent responses
 
+# Authentication
+gem "omniauth"
+gem "omniauth-google-oauth2"
+gem "omniauth-rails_csrf_protection"
+
 # Asset pipeline
 gem "propshaft"
 

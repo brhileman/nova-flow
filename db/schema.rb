@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_16_163615) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -47,18 +47,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
-  end
-
-  create_table "public.approvals", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "phase", null: false
-    t.bigint "request_id", null: false
-    t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["phase"], name: "index_approvals_on_phase"
-    t.index ["request_id", "user_id", "phase"], name: "index_approvals_uniqueness", unique: true
-    t.index ["request_id"], name: "index_approvals_on_request_id"
-    t.index ["user_id"], name: "index_approvals_on_user_id"
   end
 
   create_table "public.comments", force: :cascade do |t|
@@ -152,20 +140,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
     t.index ["request_id"], name: "index_plans_on_request_id"
   end
 
+  create_table "public.project_memberships", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "project_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
+    t.index ["project_id"], name: "index_project_memberships_on_project_id"
+    t.index ["user_id"], name: "index_project_memberships_on_user_id"
+  end
+
   create_table "public.projects", force: :cascade do |t|
     t.text "context_docs"
     t.datetime "created_at", null: false
     t.string "default_branch", default: "main"
-    t.bigint "designer_id"
-    t.bigint "dev_id"
     t.boolean "environment_configured", default: false
     t.string "name", null: false
-    t.bigint "pm_id"
     t.string "repo_url", null: false
     t.datetime "updated_at", null: false
-    t.index ["designer_id"], name: "index_projects_on_designer_id"
-    t.index ["dev_id"], name: "index_projects_on_dev_id"
-    t.index ["pm_id"], name: "index_projects_on_pm_id"
   end
 
   create_table "public.request_groups", force: :cascade do |t|
@@ -234,19 +226,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
   end
 
   create_table "public.users", force: :cascade do |t|
+    t.boolean "admin", default: false, null: false
+    t.string "avatar_url"
     t.datetime "created_at", null: false
     t.string "email"
+    t.string "google_uid"
     t.string "name", null: false
-    t.integer "role", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true, where: "(email IS NOT NULL)"
-    t.index ["role"], name: "index_users_on_role"
+    t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
   end
 
   add_foreign_key "public.active_storage_attachments", "public.active_storage_blobs", column: "blob_id"
   add_foreign_key "public.active_storage_variant_records", "public.active_storage_blobs", column: "blob_id"
-  add_foreign_key "public.approvals", "public.requests"
-  add_foreign_key "public.approvals", "public.users"
   add_foreign_key "public.comments", "public.requests"
   add_foreign_key "public.comments", "public.users"
   add_foreign_key "public.decomposition_plans", "public.projects"
@@ -257,9 +249,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
   add_foreign_key "public.figma_links", "public.design_guidances"
   add_foreign_key "public.plans", "public.requests"
   add_foreign_key "public.plans", "public.users", column: "created_by_id"
-  add_foreign_key "public.projects", "public.users", column: "designer_id"
-  add_foreign_key "public.projects", "public.users", column: "dev_id"
-  add_foreign_key "public.projects", "public.users", column: "pm_id"
+  add_foreign_key "public.project_memberships", "public.projects"
+  add_foreign_key "public.project_memberships", "public.users"
   add_foreign_key "public.request_groups", "public.decomposition_plans"
   add_foreign_key "public.request_groups", "public.projects"
   add_foreign_key "public.request_groups", "public.users", column: "created_by_id"

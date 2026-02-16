@@ -10,7 +10,7 @@
          data-carousel-target="container"
          data-action="scroll->carousel#checkOverflow">
       <% projects.each do |project| %>
-        <% pending_count = current_user ? project.requests.needs_action_from(current_user).count : 0 %>
+        <% pending_count = project.requests.needs_action.count %>
         <% has_pending = pending_count > 0 %>
         
         <%= link_to project_path(project), class: "flex-shrink-0 flex flex-col items-center group" do %>

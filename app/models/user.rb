@@ -1,42 +1,27 @@
 # frozen_string_literal: true
 
 class User < ApplicationRecord
-  # Roles: PM manages briefs/plans, Designer provides design guidance, Dev implements
-  enum :role, { pm: 0, designer: 1, dev: 2 }
+  has_many :project_memberships, dependent: :destroy
+  has_many :projects, through: :project_memberships
 
   validates :name, presence: true
-  validates :email, uniqueness: true, allow_nil: true
+  validates :email, presence: true, uniqueness: true,
+            format: { with: /@launchpadlab\.com\z/, message: "must be a LaunchPad Lab email" }
+  validates :google_uid, uniqueness: true, allow_nil: true
 
-  # Role-based approval permissions
-  def can_approve_brief?
-    pm?
-  end
-
-  def can_approve_plan?
-    pm? || dev?
-  end
-
-  def can_approve_execution?
-    dev?
-  end
-
-  # Display name with role badge text
-  def display_name_with_role
-    "#{name} (#{role.upcase})"
-  end
-
-  # Short role label for badges
-  def role_label
-    role.upcase
-  end
-
-  # Role-specific colors for UI
-  def role_color
-    case role
-    when "pm" then "blue"
-    when "designer" then "purple"
-    when "dev" then "green"
-    else "gray"
+  # Find or create a user from Google OAuth data
+  def self.from_google_oauth(auth)
+    where(google_uid: auth.uid).first_or_initialize.tap do |user|
+      user.google_uid = auth.uid
+      user.email = auth.info.email
+      user.name = auth.info.name
+      user.avatar_url = auth.info.image
+      user.save!
     end
+  end
+
+  # Display initials for avatar fallback
+  def initials
+    name.split.map(&:first).join.upcase[0, 2]
   end
 end

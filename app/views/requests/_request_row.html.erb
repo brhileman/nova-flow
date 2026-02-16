@@ -160,23 +160,14 @@
     <%# Pending tasks column %>
     <td class="px-3 py-3">
       <%
-        # Determine who has pending tasks based on status
-        pending_users = []
-        
-        # Add designer if design input is needed and we're in the planning phase
-        if request.requires_design_input && 
-           request.design_guidance.blank? && 
-           request.status == "plan_ready"
-          pending_users << request.project.designer if request.project.designer
-        end
-        
-        pending_users = pending_users.compact.uniq
+        # Check if design input is still pending
+        design_pending = request.requires_design_input && 
+                         request.design_guidance.blank? && 
+                         request.status == "plan_ready"
       %>
       
-      <% if pending_users.any? %>
-        <div class="text-sm text-slate-300">
-          <%= pending_users.map(&:name).join(", ") %>
-        </div>
+      <% if design_pending %>
+        <div class="text-sm text-slate-300">Design needed</div>
       <% else %>
         <span class="text-slate-500 text-sm">—</span>
       <% end %>

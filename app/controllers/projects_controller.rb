@@ -11,6 +11,7 @@ class ProjectsController < ApplicationController
     @project = Project.new(project_params)
 
     if @project.save
+      @project.add_member(current_user)
       session[:current_project_id] = @project.id
       redirect_to project_path(@project), notice: "Project created successfully."
     else
@@ -24,8 +25,8 @@ class ProjectsController < ApplicationController
 
     # Apply filters based on params (same logic as RequestsController)
     case @current_filter
-    when "needs_my_action"
-      @requests = @requests.needs_action_from(current_user).order(created_at: :desc)
+    when "needs_action"
+      @requests = @requests.needs_action.order(created_at: :desc)
     when "in_review"
       @requests = @requests.in_review.order(created_at: :desc)
     when "created_by_me"

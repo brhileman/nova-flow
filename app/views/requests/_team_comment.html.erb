@@ -17,11 +17,6 @@
       <span class="text-sm font-medium text-slate-300 truncate">
         <%= comment.display_author_name %>
       </span>
-      <% if comment.user&.role.present? %>
-        <span class="text-xs px-1.5 py-0.5 rounded bg-slate-700 text-slate-400 uppercase">
-          <%= comment.user.role %>
-        </span>
-      <% end %>
       <span class="text-xs text-slate-500">
         <%= time_ago_in_words(comment.created_at) %> ago
       </span>

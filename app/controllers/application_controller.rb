@@ -2,39 +2,40 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
-  # Get the current project from session, fallback to first project
+  before_action :require_authentication
+
+  # Get the current authenticated user from session
+  def current_user
+    @current_user ||= User.find_by(id: session[:user_id])
+  end
+  helper_method :current_user
+
+  # Get the current project from session, scoped to user's projects
   def current_project
+    return nil unless current_user
+
     @current_project ||= begin
       if session[:current_project_id]
-        Project.find_by(id: session[:current_project_id]) || Project.first
+        current_user.projects.find_by(id: session[:current_project_id]) || current_user.projects.first
       else
-        Project.first
+        current_user.projects.first
       end
     end
   end
   helper_method :current_project
 
-  # Helper to get all projects for the dropdown
+  # Helper to get all projects the user is a member of
   def all_projects
-    @all_projects ||= Project.order(:name)
+    return Project.none unless current_user
+    @all_projects ||= current_user.projects.order(:name)
   end
   helper_method :all_projects
 
-  # Get the current user from session, fallback to first user (PM)
-  def current_user
-    @current_user ||= begin
-      if session[:current_user_id]
-        User.find_by(id: session[:current_user_id]) || User.first
-      else
-        User.first
-      end
+  private
+
+  def require_authentication
+    unless current_user
+      redirect_to login_path
     end
   end
-  helper_method :current_user
-
-  # Helper to get all users for the dropdown
-  def all_users
-    @all_users ||= User.order(:role, :name)
-  end
-  helper_method :all_users
 end
