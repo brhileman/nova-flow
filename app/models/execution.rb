@@ -114,6 +114,6 @@ class Execution < ApplicationRecord
 
   # Most relevant timestamp for display
   def pr_last_activity_at
-    [pr_last_pushed_at, pr_last_reviewed_at, pr_merged_at, pr_checks_completed_at, updated_at].compact.max
+    [ pr_last_pushed_at, pr_last_reviewed_at, pr_merged_at, pr_checks_completed_at, updated_at ].compact.max
   end
 end

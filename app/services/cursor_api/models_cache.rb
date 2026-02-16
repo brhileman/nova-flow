@@ -12,9 +12,9 @@ module CursorApi
         response = CursorApi::Client.new.list_models
         raw = if response.is_a?(Hash)
                 response["models"] || response["data"] || []
-              else
+        else
                 Array(response)
-              end
+        end
         normalize(raw)
       end
     rescue CursorApi::Client::Error, CursorApi::Client::AuthenticationError => e
