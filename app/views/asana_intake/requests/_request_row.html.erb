@@ -1,0 +1,79 @@
+<%# Table row for shaped task %>
+<%
+  type_color = case request.request_type
+  when "new_feature" then "bg-emerald-900/50 text-emerald-300"
+  when "update" then "bg-blue-900/50 text-blue-300"
+  when "fix" then "bg-red-900/50 text-red-300"
+  when "chore" then "bg-slate-600 text-slate-300"
+  else "bg-slate-700 text-slate-300"
+  end
+
+  type_label = case request.request_type
+  when "new_feature" then "New Feature"
+  when "update" then "Update"
+  when "fix" then "Bug Fix"
+  when "chore" then "Chore"
+  else nil
+  end
+%>
+
+<tr class="group hover:bg-slate-700/50 transition-colors">
+  <%# Request title %>
+  <td class="py-3 px-5">
+    <%= link_to asana_intake_request_path(request), class: "block" do %>
+      <div class="flex items-center gap-2">
+        <div class="flex-shrink-0">
+          <% if request.pushed_to_asana? %>
+            <svg class="h-4 w-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" /></svg>
+          <% else %>
+            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <% end %>
+        </div>
+        <div>
+          <span class="text-sm font-medium text-white group-hover:text-cyan-400 transition-colors">
+            <% if request.request_number %>
+              <span class="text-slate-400">REQ-<%= request.request_number %>:</span>
+            <% end %>
+            <%= request.display_title.truncate(50) %>
+          </span>
+        </div>
+      </div>
+    <% end %>
+  </td>
+
+  <%# Type %>
+  <td class="py-3 px-5 whitespace-nowrap">
+    <% if type_label %>
+      <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <%= type_color %>"><%= type_label %></span>
+    <% else %>
+      <span class="text-xs text-slate-500">&mdash;</span>
+    <% end %>
+  </td>
+
+  <%# Date %>
+  <td class="py-3 px-5 whitespace-nowrap text-sm text-slate-400">
+    <%= request.created_at.strftime("%b %d, %Y") %>
+  </td>
+
+  <%# Status %>
+  <td class="py-3 px-5 whitespace-nowrap">
+    <% if request.pushed_to_asana? %>
+      <%= link_to request.asana_url, target: "_blank", rel: "noopener", class: "inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors" do %>
+        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z" clip-rule="evenodd" /><path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clip-rule="evenodd" /></svg>
+        In Asana
+      <% end %>
+    <% else %>
+      <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+        Draft
+      </span>
+    <% end %>
+  </td>
+
+  <%# Action %>
+  <td class="py-3 px-5 text-right">
+    <%= link_to asana_intake_request_path(request), class: "text-slate-400 hover:text-cyan-400 transition-colors" do %>
+      <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+    <% end %>
+  </td>
+</tr>

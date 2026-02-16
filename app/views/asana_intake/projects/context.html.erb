@@ -1,0 +1,19 @@
+<turbo-frame id="context_editor_<%= @project.id %>">
+  <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mt-4">
+    <h3 class="text-sm font-semibold text-white mb-3">Project Context</h3>
+    <p class="text-xs text-slate-400 mb-3">Provide context about this project for the AI agent (architecture, conventions, etc.)</p>
+
+    <%= form_with url: context_asana_intake_project_path(@project), method: :post, class: "space-y-3" do |f| %>
+      <textarea name="context_docs" rows="8"
+                class="w-full rounded-lg bg-slate-900 border border-slate-600 text-sm text-white px-3 py-2 focus:ring-cyan-500 focus:border-cyan-500 font-mono"
+                placeholder="Describe the project architecture, conventions, tech stack..."><%= @project.context_docs %></textarea>
+
+      <div class="flex items-center gap-3">
+        <button type="submit" class="inline-flex items-center rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-700 transition-colors">
+          Save Context
+        </button>
+        <div id="context_save_status"></div>
+      </div>
+    <% end %>
+  </div>
+</turbo-frame>

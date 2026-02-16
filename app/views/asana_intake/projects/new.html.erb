@@ -1,0 +1,97 @@
+<%= render "asana_intake/shared/breadcrumbs", breadcrumbs: [
+  { label: "Home", path: asana_intake_root_path },
+  { label: "New Project" }
+] %>
+
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-bold text-white mb-6">Create New Project</h1>
+
+  <%= form_with model: @project, url: asana_intake_projects_path, method: :post, data: { controller: "new-project" } do |f| %>
+    <% if @project.errors.any? %>
+      <div class="bg-red-900/30 border border-red-600/50 rounded-lg p-4 mb-6">
+        <p class="text-sm font-medium text-red-300"><%= pluralize(@project.errors.count, "error") %> prevented this project from being saved:</p>
+        <ul class="mt-2 list-disc list-inside text-xs text-red-400">
+          <% @project.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%# Project Name %>
+    <div class="mb-6">
+      <label for="project_name" class="block text-sm font-medium text-slate-300 mb-1.5">Project Name <span class="text-red-400">*</span></label>
+      <%= f.text_field :name, id: "project_name", required: true,
+          class: "w-full rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500 placeholder-slate-500",
+          placeholder: "e.g. Client Portal Redesign" %>
+    </div>
+
+    <%# GitHub Repository %>
+    <div class="mb-6">
+      <label for="project_repo_url" class="block text-sm font-medium text-slate-300 mb-1.5">GitHub Repository</label>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <%= f.text_field :repo_url, id: "project_repo_url",
+              class: "w-full rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500 placeholder-slate-500",
+              placeholder: "https://github.com/org/repo" %>
+        </div>
+        <div>
+          <%= f.text_field :default_branch, id: "project_default_branch",
+              class: "w-full rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500 placeholder-slate-500",
+              placeholder: "main" %>
+          <p class="text-xs text-slate-500 mt-1">Default branch</p>
+        </div>
+      </div>
+    </div>
+
+    <%# Asana Project %>
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-slate-300 mb-1.5">Asana Project</label>
+      <% if ENV["ASANA_ACCESS_TOKEN"].blank? %>
+        <p class="text-xs text-slate-400 py-2">Set <code class="text-slate-300 bg-slate-900 px-1 rounded">ASANA_ACCESS_TOKEN</code> env var to connect.</p>
+      <% elsif @workspace_gid.present? %>
+        <input type="hidden" name="project[asana_workspace_gid]" value="<%= @workspace_gid %>" />
+        <% if @workspace_name.present? %>
+          <p class="text-xs text-slate-500 mb-2">Workspace: <%= @workspace_name %></p>
+        <% end %>
+        <select name="project[asana_project_gid]"
+                class="w-full rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500">
+          <option value="">Select Asana project...</option>
+          <% @asana_projects.each do |proj| %>
+            <option value="<%= proj["gid"] %>" <%= "selected" if proj["gid"] == @project.asana_project_gid %>><%= proj["name"] %></option>
+          <% end %>
+        </select>
+      <% else %>
+        <p class="text-xs text-slate-400 py-2">No Asana workspaces found for this token.</p>
+      <% end %>
+    </div>
+
+    <%# Collaborators %>
+    <div class="mb-8">
+      <label class="block text-sm font-medium text-slate-300 mb-1.5">Collaborators</label>
+      <p class="text-xs text-slate-500 mb-3">Add team members by their @launchpadlab.com email. They'll see this project when they log in.</p>
+
+      <div class="flex gap-2 mb-3">
+        <input type="email"
+               data-new-project-target="emailInput"
+               class="flex-1 rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500 placeholder-slate-500"
+               placeholder="name@launchpadlab.com" />
+        <button type="button"
+                data-action="new-project#addEmail"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-slate-700 border border-slate-600 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-600 transition-colors cursor-pointer">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          Add
+        </button>
+      </div>
+
+      <div data-new-project-target="emailList" class="flex flex-wrap gap-2"></div>
+      <div data-new-project-target="emailHiddenFields"></div>
+    </div>
+
+    <%# Submit %>
+    <div class="flex items-center gap-3">
+      <%= f.submit "Create Project", class: "inline-flex items-center rounded-lg bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700 transition-colors cursor-pointer" %>
+      <%= link_to "Cancel", asana_intake_root_path, class: "text-sm text-slate-400 hover:text-white transition-colors" %>
+    </div>
+  <% end %>
+</div>

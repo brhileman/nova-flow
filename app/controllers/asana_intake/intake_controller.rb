@@ -1,0 +1,168 @@
+# frozen_string_literal: true
+
+module AsanaIntake
+  class IntakeController < ApplicationController
+    before_action :require_project
+
+    # POST /asana-intake/intake/start
+    def start
+      original_input = params[:original_input]
+
+      if original_input.blank?
+        render json: { success: false, error: "Please describe your request." }, status: :unprocessable_entity
+        return
+      end
+
+      begin
+        agent = Agents::EphemeralIntakeAgent.new(
+          project: current_project,
+          original_input: original_input,
+          model: params[:model].presence
+        )
+        agent.launch
+
+        session[:asana_intake_agent_id] = agent.agent_id
+        session[:asana_intake_original_input] = original_input
+        session[:asana_intake_model] = params[:model].presence
+
+        render json: { success: true, agent_id: agent.agent_id }
+      rescue Agents::EphemeralIntakeAgent::ProjectNotConfiguredError => e
+        render json: { success: false, error: e.message }, status: :unprocessable_entity
+      rescue StandardError => e
+        Rails.logger.error "[Asana Intake] Failed to launch agent: #{e.message}"
+        render json: { success: false, error: "Failed to start intake process. Please try again." }, status: :internal_server_error
+      end
+    end
+
+    # POST /asana-intake/intake/message
+    def message
+      agent_id = session[:asana_intake_agent_id]
+      message_text = params[:message]
+
+      unless agent_id
+        render json: { success: false, error: "No active intake session." }, status: :unprocessable_entity
+        return
+      end
+
+      if message_text.blank?
+        render json: { success: false, error: "Message cannot be empty." }, status: :unprocessable_entity
+        return
+      end
+
+      begin
+        client = CursorApi::Client.new
+        client.followup(agent_id, prompt: message_text)
+        render json: { success: true }
+      rescue CursorApi::Client::Error => e
+        Rails.logger.error "[Asana Intake] Failed to send message: #{e.message}"
+        render json: { success: false, error: "Failed to send message." }, status: :internal_server_error
+      end
+    end
+
+    # GET /asana-intake/intake/poll
+    def poll
+      agent_id = session[:asana_intake_agent_id]
+
+      unless agent_id
+        render json: { success: false, error: "No active intake session." }, status: :unprocessable_entity
+        return
+      end
+
+      begin
+        client = CursorApi::Client.new
+        agent_status = client.get_agent(agent_id)
+        conversation = client.get_conversation(agent_id)
+
+        status_str = agent_status["status"]&.to_s&.upcase
+        messages = conversation["messages"] || []
+
+        intake_status = determine_intake_status(status_str, messages)
+
+        response = {
+          success: true,
+          status: intake_status,
+          messages: format_messages(messages),
+          original_input: session[:asana_intake_original_input]
+        }
+
+        if intake_status == "plan_ready"
+          plan_content = extract_plan_content(messages)
+          response[:plan_content] = plan_content
+        end
+
+        render json: response
+      rescue CursorApi::Client::Error => e
+        Rails.logger.error "[Asana Intake] Failed to poll agent: #{e.message}"
+        render json: { success: false, error: "Failed to check status." }, status: :internal_server_error
+      end
+    end
+
+    private
+
+    def require_project
+      unless current_project
+        render json: { success: false, error: "No project selected." }, status: :unprocessable_entity
+      end
+    end
+
+    def determine_intake_status(agent_status, messages)
+      return "processing" unless agent_status == "FINISHED"
+
+      last_message = messages.last
+      if last_message && last_message["type"] == "user_message"
+        return "processing"
+      end
+
+      last_assistant_msg = messages.reverse.find { |m| m["type"] == "assistant_message" }
+      return "processing" unless last_assistant_msg
+
+      content = last_assistant_msg["text"] || ""
+
+      if content.match?(/STATUS:\s*clarified/i) ||
+         content.include?("## Request Details") ||
+         content.include?("## Plan") ||
+         content.include?("### Tasks") ||
+         content.include?("## Summary")
+        return "plan_ready"
+      end
+
+      if content.match?(/STATUS:\s*needs_clarification/i) ||
+         content.include?("could you clarify") ||
+         content.include?("I need more information") ||
+         content.include?("Can you tell me more")
+        return "needs_clarification"
+      end
+
+      "needs_clarification"
+    end
+
+    def extract_plan_content(messages)
+      last_assistant_msg = messages.reverse.find { |m| m["type"] == "assistant_message" }
+      return nil unless last_assistant_msg
+
+      content = last_assistant_msg["text"] || ""
+
+      plan_start = content.index("## Request Details")
+      content = content[plan_start..] if plan_start
+
+      content
+        .gsub(/---\s*STATUS:\s*clarified\s*$/i, "")
+        .gsub(/STATUS:\s*clarified/i, "")
+        .strip
+    end
+
+    def format_messages(messages)
+      messages.map do |msg|
+        is_user = msg["type"] == "user_message"
+        raw_text = msg["text"] || ""
+        display_text = is_user ? helpers.display_message_text(raw_text) : raw_text
+
+        {
+          type: msg["type"],
+          text: display_text,
+          timestamp: msg["timestamp"]
+        }
+      end
+    end
+  end
+end

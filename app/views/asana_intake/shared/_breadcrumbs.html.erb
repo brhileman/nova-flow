@@ -1,0 +1,13 @@
+<%# Breadcrumbs navigation for Asana Intake %>
+<nav class="flex items-center gap-2 text-sm text-slate-400 mb-6">
+  <% breadcrumbs.each_with_index do |crumb, index| %>
+    <% if index > 0 %>
+      <svg class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+    <% end %>
+    <% if crumb[:path] %>
+      <%= link_to crumb[:label], crumb[:path], class: "hover:text-white transition-colors" %>
+    <% else %>
+      <span class="text-slate-200"><%= crumb[:label] %></span>
+    <% end %>
+  <% end %>
+</nav>

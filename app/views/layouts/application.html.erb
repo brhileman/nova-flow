@@ -29,11 +29,46 @@
         <header class="bg-slate-900 border-b border-slate-700 flex-shrink-0">
           <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 items-center justify-between">
-              <div class="flex items-center">
+              <div class="flex items-center gap-4">
+                <%# Logo %>
                 <%= link_to root_path, class: "flex items-center" do %>
                   <img src="/nova-logo-white.png" alt="Nova" class="h-7 w-auto" />
-                  <span class="text-xl font-extralight text-white ml-[15px] -mt-0.5">Flow</span>
                 <% end %>
+
+                <%# App Switcher %>
+                <% is_asana_intake = request.path.start_with?("/asana-intake") %>
+                <div data-controller="app-switcher" class="relative">
+                  <button data-action="click->app-switcher#toggle" class="flex items-center gap-1.5 text-white hover:text-slate-200 transition-colors cursor-pointer">
+                    <span class="text-xl font-extralight"><%= is_asana_intake ? "Asana Intake" : "Flow" %></span>
+                    <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                  </button>
+
+                  <div data-app-switcher-target="menu" class="hidden absolute left-0 top-full mt-2 w-56 rounded-xl bg-slate-800 border border-slate-600 shadow-xl z-50 overflow-hidden">
+                    <%= link_to root_path, class: "flex items-center gap-3 px-4 py-3 text-sm transition-colors #{is_asana_intake ? 'text-slate-300 hover:bg-slate-700' : 'text-white bg-slate-700/50'}" do %>
+                      <svg class="h-5 w-5 flex-shrink-0 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                      <div>
+                        <div class="font-medium">Nova Flow</div>
+                        <div class="text-xs text-slate-400">AI dev workflow &amp; PRs</div>
+                      </div>
+                      <% unless is_asana_intake %>
+                        <svg class="h-4 w-4 ml-auto text-cyan-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" /></svg>
+                      <% end %>
+                    <% end %>
+
+                    <div class="border-t border-slate-700"></div>
+
+                    <%= link_to asana_intake_root_path, class: "flex items-center gap-3 px-4 py-3 text-sm transition-colors #{is_asana_intake ? 'text-white bg-slate-700/50' : 'text-slate-300 hover:bg-slate-700'}" do %>
+                      <svg class="h-5 w-5 flex-shrink-0 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" /></svg>
+                      <div>
+                        <div class="font-medium">Asana Intake</div>
+                        <div class="text-xs text-slate-400">Shape tasks for Asana</div>
+                      </div>
+                      <% if is_asana_intake %>
+                        <svg class="h-4 w-4 ml-auto text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" /></svg>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </div>
               </div>
               <div class="flex items-center gap-4">
                 <% if current_user %>

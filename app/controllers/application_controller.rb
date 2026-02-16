@@ -27,7 +27,7 @@ class ApplicationController < ActionController::Base
   # Helper to get all projects the user is a member of
   def all_projects
     return Project.none unless current_user
-    @all_projects ||= current_user.projects.order(:name)
+    @all_projects ||= current_user.projects.where(tool: :nova_flow).order(:name)
   end
   helper_method :all_projects
 

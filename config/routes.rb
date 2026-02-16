@@ -52,6 +52,35 @@ Rails.application.routes.draw do
   # GitHub webhook receiver
   post "webhooks/github", to: "webhooks#github"
 
+  # ========================================
+  # Nova Asana Intake Tool (sub-application)
+  # ========================================
+  namespace :asana_intake, path: "asana-intake" do
+    root "home#index"
+
+    resources :projects, only: [ :show, :new, :create ] do
+      member do
+        post :select
+        get :asana_settings
+        post :asana_settings, action: :update_asana_settings
+        get :context
+        post :context, action: :save_context
+      end
+      resources :memberships, controller: "memberships", only: [ :create, :destroy ]
+    end
+
+    scope :intake, controller: "intake" do
+      post :start, as: :intake_start
+      post :message, as: :intake_message
+      get :poll, as: :intake_poll
+    end
+
+    resources :requests, only: [ :index, :show, :new, :create ]
+  end
+
+  # ========================================
+  # Nova Flow (main application)
+  # ========================================
   resources :requests, only: [ :index, :show, :new, :create ] do
     collection do
       patch :reorder    # Bulk update positions for drag-and-drop
