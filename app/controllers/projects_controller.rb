@@ -3,6 +3,21 @@
 class ProjectsController < ApplicationController
   before_action :set_project, only: [ :show, :select, :context ]
 
+  def new
+    @project = Project.new(default_branch: "main")
+  end
+
+  def create
+    @project = Project.new(project_params)
+
+    if @project.save
+      session[:current_project_id] = @project.id
+      redirect_to project_path(@project), notice: "Project created successfully."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
   def show
     @requests = @project.requests
     @current_filter = params[:filter] || "all"
@@ -54,5 +69,9 @@ class ProjectsController < ApplicationController
 
   def set_project
     @project = Project.find(params[:id])
+  end
+
+  def project_params
+    params.require(:project).permit(:name, :repo_url, :default_branch)
   end
 end

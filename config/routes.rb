@@ -9,7 +9,7 @@ Rails.application.routes.draw do
   root "home#index"
 
   # Projects - show for project-specific home, select for switching
-  resources :projects, only: [ :show ] do
+  resources :projects, only: [ :new, :create, :show ] do
     member do
       post :select
       get :context      # Show context editor

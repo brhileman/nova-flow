@@ -1,0 +1,68 @@
+<div class="flex flex-col h-[calc(100vh-8rem)] bg-slate-900">
+  <div class="flex-1 flex flex-col p-6">
+    <div class="max-w-lg mx-auto w-full">
+      <%# Header %>
+      <div class="pb-4 mb-6 border-b border-slate-700">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-lg font-semibold text-white">New Project</h1>
+            <p class="text-sm text-slate-400">Set up a new project to start creating requests</p>
+          </div>
+          <%= link_to root_path, class: "text-slate-400 hover:text-white transition-colors" do %>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          <% end %>
+        </div>
+      </div>
+
+      <%# Form %>
+      <%= form_with model: @project, class: "space-y-5" do |f| %>
+        <% if @project.errors.any? %>
+          <div class="rounded-lg border border-red-500/30 bg-red-900/20 p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <svg class="h-4 w-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p class="text-sm font-medium text-red-300">Please fix the following errors:</p>
+            </div>
+            <ul class="list-disc list-inside text-sm text-red-400 space-y-1">
+              <% @project.errors.full_messages.each do |msg| %>
+                <li><%= msg %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <div>
+          <%= f.label :name, "Project Name", class: "block text-sm font-medium text-slate-300 mb-1.5" %>
+          <%= f.text_field :name,
+              class: "w-full rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-none transition-colors",
+              placeholder: "e.g. Astro Dance" %>
+        </div>
+
+        <div>
+          <%= f.label :repo_url, "Repository URL", class: "block text-sm font-medium text-slate-300 mb-1.5" %>
+          <%= f.text_field :repo_url,
+              class: "w-full rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-none transition-colors",
+              placeholder: "e.g. https://github.com/org/repo" %>
+        </div>
+
+        <div>
+          <%= f.label :default_branch, "Default Branch", class: "block text-sm font-medium text-slate-300 mb-1.5" %>
+          <%= f.text_field :default_branch,
+              class: "w-full rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-none transition-colors",
+              placeholder: "main" %>
+          <p class="mt-1 text-xs text-slate-500">The branch used as base for new work. Defaults to "main".</p>
+        </div>
+
+        <div class="flex items-center gap-3 pt-2">
+          <%= f.submit "Create Project",
+              class: "inline-flex items-center rounded-lg bg-cyan-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 focus:ring-offset-slate-900 transition-colors cursor-pointer" %>
+          <%= link_to "Cancel", root_path,
+              class: "text-sm text-slate-400 hover:text-white transition-colors" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

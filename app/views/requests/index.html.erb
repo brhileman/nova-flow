@@ -11,36 +11,6 @@
   <% end %>
 </div>
 
-<%# Filter tabs %>
-<div class="mb-4 border-b border-slate-700">
-  <nav class="-mb-px flex space-x-6" aria-label="Tabs">
-    <%
-      filters = [
-        ["all", "All Requests", nil],
-        ["needs_my_action", "Needs My Action", "bg-amber-900/50 text-amber-300"],
-        ["in_review", "In Review", nil],
-        ["created_by_me", "Created by Me", nil]
-      ]
-      current_filter = @current_filter || "all"
-    %>
-    <% filters.each do |filter_key, filter_label, badge_class| %>
-      <% is_active = current_filter == filter_key %>
-      <%= link_to requests_path(filter: filter_key == "all" ? nil : filter_key),
-                  class: "whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium transition-colors #{is_active ? 'border-[#00b4d8] text-[#00b4d8]' : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-500'}" do %>
-        <%= filter_label %>
-        <% if filter_key == "needs_my_action" && current_user %>
-          <% count = current_project.requests.needs_action_from(current_user).count %>
-          <% if count > 0 %>
-            <span class="ml-1.5 inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium rounded-full <%= badge_class || 'bg-slate-700 text-slate-300' %>">
-              <%= count %>
-            </span>
-          <% end %>
-        <% end %>
-      <% end %>
-    <% end %>
-  </nav>
-</div>
-
 <% if @requests.empty? %>
   <div class="text-center py-12 bg-slate-800 rounded-lg border border-slate-700">
     <svg class="mx-auto h-12 w-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
