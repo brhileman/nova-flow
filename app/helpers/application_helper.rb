@@ -20,6 +20,17 @@ module ApplicationHelper
     ]
   end
 
+  # Sanitize a user-supplied URL to prevent javascript: XSS.
+  # Returns nil for non-HTTP(S) URLs so link_to won't render a dangerous href.
+  def safe_external_url(url)
+    return nil if url.blank?
+
+    uri = URI.parse(url)
+    uri.scheme&.match?(/\Ahttps?\z/i) ? url : nil
+  rescue URI::InvalidURIError
+    nil
+  end
+
   # Returns a human-readable display name for a stored model ID.
   # Blank/nil → "Auto"; otherwise looks up the cached model list or humanizes the ID.
   def model_display_name(model_id)
