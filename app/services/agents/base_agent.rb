@@ -12,8 +12,9 @@ module Agents
 
     # Launch a new agent for this request
     # @param images [Array<Hash>] Optional array of images with :url keys
+    # @param model [String, nil] LLM model to use. Omit for auto-selection.
     # @return [Hash] Agent response with id, status
-    def launch(images: [])
+    def launch(images: [], model: nil)
       unless @project.environment_configured?
         raise ProjectNotConfiguredError,
           "Project '#{@project.name}' is not configured for Cloud Agents. " \
@@ -25,7 +26,8 @@ module Agents
         repo_url: @project.repo_url,
         ref: @project.default_branch || "main",
         auto_create_pr: auto_create_pr?,
-        images: images
+        images: images,
+        model: model
       )
 
       @request.update!(execution_agent_id: response["id"])

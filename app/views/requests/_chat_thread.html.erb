@@ -58,16 +58,18 @@
                     method: :post,
                     data: { turbo_stream: true, controller: "form", action: "turbo:submit-start->form#disable turbo:submit-end->form#enable" } do |f| %>
         <%# Hidden field for the message since we're using the shared partial textarea %>
-        <%= render "shared/chat_input",
-          placeholder: "Send message to agent...",
-          textarea_name: "message",
-          textarea_data: {
-            chat_target: "input",
-            controller: "auto-resize",
-            action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
-          },
-          send_type: "submit",
-          send_data: { form_target: "submit" } %>
+          <%= render "shared/chat_input",
+            placeholder: "Send message to agent...",
+            textarea_name: "message",
+            textarea_data: {
+              chat_target: "input",
+              controller: "auto-resize",
+              action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
+            },
+            send_type: "submit",
+            send_data: { form_target: "submit" },
+            model_locked: true,
+            model_label: model_display_name(req.agent_model) %>
       <% end %>
     </div>
   </div>

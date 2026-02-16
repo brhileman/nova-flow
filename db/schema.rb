@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_15_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_16_034751) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -79,6 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_15_000004) do
   create_table "public.decomposition_plans", force: :cascade do |t|
     t.string "agent_id"
     t.integer "agent_message_count_at_followup"
+    t.string "agent_model"
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.text "original_input", null: false
@@ -183,11 +184,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_15_000004) do
 
   create_table "public.requests", force: :cascade do |t|
     t.integer "agent_message_count_at_followup"
+    t.string "agent_model"
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.text "dependencies"
     t.decimal "estimate_days"
     t.string "execution_agent_id"
+    t.string "execution_agent_model"
     t.string "generated_title"
     t.text "original_input", null: false
     t.string "planning_agent_id"
@@ -216,6 +219,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_15_000004) do
   create_table "public.technical_guidances", force: :cascade do |t|
     t.string "agent_id"
     t.integer "agent_message_count_at_followup"
+    t.string "agent_model"
     t.datetime "created_at", null: false
     t.text "original_prompt"
     t.text "plan_content"

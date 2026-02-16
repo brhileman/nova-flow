@@ -128,8 +128,9 @@ module Agents
 
     # Launch a new agent for this decomposition plan
     # @param user_input [String] The user's initial description
+    # @param model [String, nil] LLM model to use. Omit for auto-selection.
     # @return [Hash] Agent response with id, status
-    def launch(user_input: nil)
+    def launch(user_input: nil, model: nil)
       unless @project.environment_configured?
         raise ProjectNotConfiguredError,
           "Project '#{@project.name}' is not configured for Cloud Agents. " \
@@ -142,7 +143,8 @@ module Agents
         prompt: prompt,
         repo_url: @project.repo_url,
         ref: @project.default_branch || "main",
-        auto_create_pr: false
+        auto_create_pr: false,
+        model: model
       )
 
       @plan.update!(agent_id: response["id"], status: "planning")

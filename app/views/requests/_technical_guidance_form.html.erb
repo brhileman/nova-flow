@@ -67,7 +67,8 @@
                 technical_plan_target: "submitBtn",
                 action: "click->technical-plan#generate"
               },
-              show_spinner: true %>
+              show_spinner: true,
+              models: CursorApi::ModelsCache.available_models %>
           </div>
 
           <%# Loading state %>
@@ -179,7 +180,9 @@
           action: "input->auto-resize#resize"
         },
         send_type: "button",
-        send_data: { action: "click->technical-plan#sendFollowup" } %>
+        send_data: { action: "click->technical-plan#sendFollowup" },
+        model_locked: true,
+        model_label: model_display_name(technical_guidance&.agent_model) %>
     </div>
   </div>
 
@@ -264,7 +267,9 @@
             action: "input->auto-resize#resize keydown.enter->technical-plan#sendFollowup"
           },
           send_type: "button",
-          send_data: { action: "click->technical-plan#sendFollowup" } %>
+          send_data: { action: "click->technical-plan#sendFollowup" },
+          model_locked: true,
+          model_label: model_display_name(technical_guidance&.agent_model) %>
       </div>
     <% end %>
   </div>

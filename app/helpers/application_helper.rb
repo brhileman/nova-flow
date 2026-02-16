@@ -47,4 +47,13 @@ module ApplicationHelper
       { label: "REQ-#{request.request_number}", path: nil }
     ]
   end
+
+  # Returns a human-readable display name for a stored model ID.
+  # Blank/nil → "Auto"; otherwise looks up the cached model list or humanizes the ID.
+  def model_display_name(model_id)
+    return "Auto" if model_id.blank?
+
+    cached = CursorApi::ModelsCache.available_models.find { |m| m["id"] == model_id }
+    cached ? cached["name"] : CursorApi::ModelsCache.humanize_model_id(model_id)
+  end
 end

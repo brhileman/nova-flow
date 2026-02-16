@@ -1,6 +1,9 @@
 <%# Signal to layout that this view needs full-width IDE layout %>
 <% content_for :full_width, true %>
 
+<%# Subscribe to real-time updates for this request (webhook broadcasts via ActionCable) %>
+<%= turbo_stream_from @request %>
+
 <%# Hidden element for polling controller to detect status changes - scoped to request %>
 <div id="request_status_value_<%= @request.id %>" data-status="<%= @request.status %>" class="hidden"></div>
 

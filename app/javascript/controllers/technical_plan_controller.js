@@ -79,7 +79,14 @@ export default class extends Controller {
       }
     }, 300)
 
+    // Read selected model from the model-selector hidden input (if present)
+    const modelInput = this.element.querySelector('input[name="model"]')
+    const model = modelInput ? modelInput.value : ""
+
     try {
+      const params = { original_prompt: prompt }
+      if (model) params.model = model
+
       const response = await fetch(this.generateUrlValue, {
         method: "POST",
         headers: {
@@ -87,7 +94,7 @@ export default class extends Controller {
           "Accept": "text/vnd.turbo-stream.html",
           "X-CSRF-Token": this.csrfToken
         },
-        body: new URLSearchParams({ original_prompt: prompt })
+        body: new URLSearchParams(params)
       })
 
       if (response.ok) {

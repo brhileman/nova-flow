@@ -58,7 +58,9 @@
             controller: "auto-resize",
             action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
           },
-          send_type: "submit" %>
+          send_type: "submit",
+          model_locked: true,
+          model_label: model_display_name(request.execution_agent_model) %>
       <% end %>
     </div>
   <% end %>

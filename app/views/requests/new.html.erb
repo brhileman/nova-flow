@@ -31,7 +31,8 @@
           textarea_class: "h-48",
           rows: 1,
           send_type: "button",
-          send_data: { intake_target: "submitButton", action: "click->intake#submit" } %>
+          send_data: { intake_target: "submitButton", action: "click->intake#submit" },
+          models: CursorApi::ModelsCache.available_models %>
       </div>
     </div>
   </div>
@@ -78,7 +79,9 @@
             intake_target: "chatInput",
             action: "input->auto-resize#resize keydown.enter->auto-resize#submitOnEnter"
           },
-          send_type: "submit" %>
+          send_type: "submit",
+          model_locked: true,
+          model_label: model_display_name(session[:intake_model]) %>
       </form>
     </div>
   </div>

@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Polls for updates when agent is working (*_in_progress states)
 // Server checks agent status and auto-transitions to *_review when complete
-// Stops polling when status changes to *_review or completed
+// PR status updates arrive in real time via ActionCable (webhook → broadcast)
 // Restarts polling when user sends follow-up (status goes back to *_in_progress)
 export default class extends Controller {
   static values = {

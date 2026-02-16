@@ -16,13 +16,15 @@ class IntakeController < ApplicationController
     begin
       agent = Agents::EphemeralIntakeAgent.new(
         project: current_project,
-        original_input: original_input
+        original_input: original_input,
+        model: params[:model].presence
       )
       agent.launch
 
       # Store in session for subsequent requests
       session[:intake_agent_id] = agent.agent_id
       session[:intake_original_input] = original_input
+      session[:intake_model] = params[:model].presence
 
       render json: {
         success: true,

@@ -20,11 +20,46 @@ class Execution < ApplicationRecord
     end
   end
 
-  # Merge incoming webhook data, always writes
+  # Merge incoming webhook data, always writes.
   def update_from_webhook!(attrs)
     update!(attrs.compact)
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error "[Nova Flow] Failed to update execution #{id} from webhook: #{e.message}"
+  end
+
+  # Push PR status changes to the browser via ActionCable.
+  # Called from the webhook controller after all mutations (execution update +
+  # request state transition) are complete, so the browser always gets the final state.
+  # The show view subscribes with turbo_stream_from(@request).
+  def broadcast_pr_update
+    req = request.reload
+
+    Turbo::StreamsChannel.broadcast_replace_to(
+      req,
+      target: "build_action_#{req.id}",
+      partial: "requests/build_action",
+      locals: { request: req }
+    )
+
+    Turbo::StreamsChannel.broadcast_replace_to(
+      req,
+      target: "build_log_header_#{req.id}",
+      partial: "requests/build_log_header",
+      locals: { request: req }
+    )
+
+    Turbo::StreamsChannel.broadcast_update_to(
+      req,
+      target: "pr_review_link_#{req.id}",
+      partial: "requests/pr_review_link",
+      locals: { request: req }
+    )
+
+    Turbo::StreamsChannel.broadcast_replace_to(
+      req,
+      target: "request_status_value_#{req.id}",
+      html: "<div id='request_status_value_#{req.id}' data-status='#{req.status}' class='hidden'></div>".html_safe
+    )
   end
 
   # Check if new commits were pushed since the last review

@@ -97,6 +97,8 @@ class WebhooksController < ApplicationController
     when "reopened"
       req.reopen_pr! if req.may_reopen_pr?
     end
+
+    execution.broadcast_pr_update
   end
 
   # Handle pull_request_review events (submitted, dismissed)
@@ -138,6 +140,8 @@ class WebhooksController < ApplicationController
     when "dismissed"
       req.approve_pr! if req.may_approve_pr? # Dismissal clears the review
     end
+
+    execution.broadcast_pr_update
   end
 
   # Handle check_suite events (completed)
@@ -185,6 +189,7 @@ class WebhooksController < ApplicationController
     end
 
     execution.update_from_webhook!(attrs)
+    execution.broadcast_pr_update
   end
 
   # Handle push events
@@ -204,6 +209,7 @@ class WebhooksController < ApplicationController
         pr_commit_count: (execution.pr_commit_count || 0) + commits.size,
         pr_head_sha: sha
       )
+      execution.broadcast_pr_update
     end
   end
 

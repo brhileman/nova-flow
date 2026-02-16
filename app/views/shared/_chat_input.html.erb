@@ -8,6 +8,9 @@
     textarea_class   - additional CSS classes for the textarea (e.g. "h-48")
     textarea_name    - optional name attribute for the textarea
     show_spinner     - if true, include a spinner SVG inside the send button (hidden by default)
+    model_locked     - if true, model selector is non-interactive (for follow-ups)
+    model_label      - display name for the locked model indicator (default: "Auto")
+    models           - array of model hashes from CursorApi::ModelsCache.available_models
 %>
 <% placeholder    = local_assigns.fetch(:placeholder, "Type your message...") %>
 <% textarea_data  = local_assigns.fetch(:textarea_data, {}) %>
@@ -17,6 +20,9 @@
 <% textarea_class = local_assigns.fetch(:textarea_class, "") %>
 <% textarea_name  = local_assigns.fetch(:textarea_name, nil) %>
 <% show_spinner   = local_assigns.fetch(:show_spinner, false) %>
+<% model_locked   = local_assigns.fetch(:model_locked, false) %>
+<% model_label    = local_assigns.fetch(:model_label, "Auto") %>
+<% models         = local_assigns.fetch(:models, []) %>
 
 <div class="rounded-xl bg-slate-800 border border-slate-700 overflow-hidden">
   <%# Textarea area %>
@@ -32,17 +38,70 @@
 
   <%# Bottom toolbar %>
   <div class="flex items-center justify-between px-3 pb-3">
-    <%# Model selector placeholder (left) %>
-    <button type="button"
-            class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors cursor-pointer">
-      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-      </svg>
-      <span>Claude Sonnet</span>
-      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-      </svg>
-    </button>
+    <%# Model selector %>
+    <% if model_locked %>
+      <%# Locked state: non-interactive, dimmed. Shows which model is running. %>
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs text-slate-500 opacity-60 cursor-default"
+           data-locked-model-label>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        <span data-locked-model-text><%= model_label %></span>
+        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+    <% else %>
+      <%# Active state: clickable dropdown %>
+      <div class="relative" data-controller="model-selector">
+        <input type="hidden" name="model" value="" data-model-selector-target="input">
+        <button type="button"
+                data-action="click->model-selector#toggle"
+                data-model-selector-target="button"
+                class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          <span data-model-selector-target="label">Auto</span>
+          <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <%# Dropdown menu %>
+        <div data-model-selector-target="menu"
+             class="hidden absolute bottom-full left-0 mb-1 w-56 rounded-lg bg-slate-700 border border-slate-600 shadow-xl z-50 py-1 max-h-64 overflow-y-auto">
+          <%# Auto option %>
+          <button type="button"
+                  data-action="click->model-selector#select"
+                  data-model-id=""
+                  data-model-name="Auto"
+                  class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-600 transition-colors flex items-center justify-between">
+            <span>Auto <span class="text-slate-400">(recommended)</span></span>
+            <svg data-model-selector-target="check" data-model-check-id="" class="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+          <% if models.any? %>
+            <div class="border-t border-slate-600 my-1"></div>
+            <% models.each do |model| %>
+              <% model_id = model.is_a?(Hash) ? (model["id"] || model[:id]).to_s : model.to_s %>
+              <% model_name = model.is_a?(Hash) ? (model["name"] || model[:name] || model_id).to_s : model_id %>
+              <button type="button"
+                      data-action="click->model-selector#select"
+                      data-model-id="<%= model_id %>"
+                      data-model-name="<%= model_name %>"
+                      class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-600 transition-colors flex items-center justify-between">
+                <span><%= model_name %></span>
+                <svg data-model-selector-target="check" data-model-check-id="<%= model_id %>" class="hidden w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
 
     <%# Send button (right) %>
     <button type="<%= send_type %>"

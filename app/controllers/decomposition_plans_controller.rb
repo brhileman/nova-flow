@@ -40,7 +40,8 @@ class DecompositionPlansController < ApplicationController
     if @decomposition_plan.save
       begin
         agent = Agents::PlanningDecompositionAgent.new(@decomposition_plan)
-        agent.launch
+        agent.launch(model: params[:model].presence)
+        @decomposition_plan.update_column(:agent_model, params[:model].presence)
 
         respond_to do |format|
           format.turbo_stream do

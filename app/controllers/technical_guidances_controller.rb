@@ -19,7 +19,8 @@ class TechnicalGuidancesController < ApplicationController
     if @technical_guidance.save
       begin
         agent = Agents::TechnicalPlanningAgent.new(@technical_guidance)
-        agent.launch
+        agent.launch(model: params[:model].presence)
+        @technical_guidance.update_column(:agent_model, params[:model].presence)
 
         respond_to do |format|
           format.turbo_stream do

@@ -113,8 +113,9 @@ module Agents
     end
 
     # Launch a new agent for this technical plan
+    # @param model [String, nil] LLM model to use. Omit for auto-selection.
     # @return [Hash] Agent response with id, status
-    def launch
+    def launch(model: nil)
       unless @project.environment_configured?
         raise ProjectNotConfiguredError,
           "Project '#{@project.name}' is not configured for Cloud Agents."
@@ -124,7 +125,8 @@ module Agents
         prompt: build_prompt,
         repo_url: @project.repo_url,
         ref: @project.default_branch || "main",
-        auto_create_pr: false
+        auto_create_pr: false,
+        model: model
       )
 
       @guidance.update!(agent_id: response["id"], status: "generating")

@@ -25,16 +25,20 @@ module CursorApi
     # @param ref [String] Git branch/ref (default: 'main')
     # @param auto_create_pr [Boolean] Whether to auto-create PR
     # @param images [Array<Hash>] Optional array of images, each with :url key
+    # @param model [String, nil] LLM model to use (e.g. 'claude-4-sonnet'). Omit for auto-selection.
     # @return [Hash] Agent response with id, status, etc.
-    def create_agent(prompt:, repo_url:, ref: "main", auto_create_pr: false, images: [])
+    def create_agent(prompt:, repo_url:, ref: "main", auto_create_pr: false, images: [], model: nil)
       prompt_payload = { text: prompt }
       prompt_payload[:images] = images.map { |img| { url: img[:url] } } if images.any?
 
-      response = @conn.post("agents", {
+      payload = {
         prompt: prompt_payload,
         source: { repository: repo_url, ref: ref },
         target: { autoCreatePr: auto_create_pr }
-      })
+      }
+      payload[:model] = model if model.present?
+
+      response = @conn.post("agents", payload)
 
       handle_response(response)
     end
@@ -88,6 +92,13 @@ module CursorApi
     # @return [Hash] Response
     def stop_agent(agent_id)
       response = @conn.post("agents/#{agent_id}/stop")
+      handle_response(response)
+    end
+
+    # List available LLM models for cloud agents
+    # @return [Hash] List of models with id, name, etc.
+    def list_models
+      response = @conn.get("models")
       handle_response(response)
     end
 

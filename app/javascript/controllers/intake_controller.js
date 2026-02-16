@@ -44,17 +44,28 @@ export default class extends Controller {
 
     this.originalInput = input
 
+    // Read selected model from the model-selector hidden input (if present)
+    const modelInput = this.element.querySelector('input[name="model"]')
+    const model = modelInput ? modelInput.value : ""
+
+    // Read the displayed model name so we can show it on the locked follow-up input
+    const modelLabelEl = this.element.querySelector('[data-model-selector-target="label"]')
+    this.selectedModelName = modelLabelEl ? modelLabelEl.textContent.trim() : "Auto"
+
     // Show processing state
     this.showProcessing()
 
     try {
+      const body = { original_input: input }
+      if (model) body.model = model
+
       const response = await fetch("/intake/start", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRF-Token": this.csrfToken
         },
-        body: JSON.stringify({ original_input: input })
+        body: JSON.stringify(body)
       })
 
       const data = await response.json()
@@ -284,7 +295,16 @@ export default class extends Controller {
     this.inputFormTarget.classList.add("hidden")
     this.processingAreaTarget.classList.add("hidden")
     this.chatAreaTarget.classList.remove("hidden")
+
+    // Reset textarea height -- auto-resize set it to 0px while the chat area was hidden
+    this.chatInputTarget.style.height = "auto"
     this.chatInputTarget.focus()
+
+    // Update the locked model label to show which model was selected at launch
+    if (this.selectedModelName) {
+      const lockedLabel = this.chatAreaTarget.querySelector("[data-locked-model-text]")
+      if (lockedLabel) lockedLabel.textContent = this.selectedModelName
+    }
   }
 
   showError(message) {

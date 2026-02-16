@@ -54,12 +54,14 @@ class RequestsController < ApplicationController
     @request.created_by = current_user
     # Carry over the intake agent so follow-up messages continue the same conversation
     @request.planning_agent_id = session[:intake_agent_id]
+    @request.agent_model = session[:intake_model]
 
     ActiveRecord::Base.transaction do
       if @request.save
         # Clear the intake session now that the request owns the agent
         session.delete(:intake_agent_id)
         session.delete(:intake_original_input)
+        session.delete(:intake_model)
 
         # Create the plan record if plan content was provided
         if params[:plan_content].present?
@@ -313,7 +315,8 @@ class RequestsController < ApplicationController
           turbo_stream.replace("request_status_value_#{@request.id}", html: "<div id='request_status_value_#{@request.id}' data-status='#{@request.status}' class='hidden'></div>".html_safe),
           turbo_stream.replace("build_action_#{@request.id}", partial: "build_action", locals: { request: @request }),
           turbo_stream.replace("build_log_header_#{@request.id}", partial: "build_log_header", locals: { request: @request }),
-          turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request })
+          turbo_stream.replace("build_log_indicator_#{@request.id}", partial: "build_log_indicator", locals: { request: @request }),
+          turbo_stream.update("pr_review_link_#{@request.id}", partial: "pr_review_link", locals: { request: @request })
         ]
 
         # When planning agent has finished, replace plan editor with updated content (stops polling)
@@ -343,10 +346,10 @@ class RequestsController < ApplicationController
 
     # Launch NEW execution agent (clean slate) with plan + design guidance + technical guidance
     agent = Agents::ExecutionAgent.new(@request)
-    agent.launch(images: agent.design_images)
+    agent.launch(images: agent.design_images, model: params[:model].presence)
 
-    # Store the execution agent ID
-    @request.update!(execution_agent_id: agent.agent_id)
+    # Store the execution agent ID and model used
+    @request.update!(execution_agent_id: agent.agent_id, execution_agent_model: params[:model].presence)
 
     # Redirect to the build log panel so user can see the agent working
     redirect_to request_path(@request, panel: "build"), notice: "Build started. Execution agent launched."
