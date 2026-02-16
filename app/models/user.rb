@@ -6,7 +6,7 @@ class User < ApplicationRecord
 
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true,
-            format: { with: /@launchpadlab\.com\z/, message: "must be a LaunchPad Lab email" }
+            format: { with: /\A.+@launchpadlab\.com\z/, message: "must be a LaunchPad Lab email" }
   validates :google_uid, uniqueness: true, allow_nil: true
 
   # Find or create a user from Google OAuth data
