@@ -74,17 +74,17 @@ module Asana
       # User story section
       if @request.user_story_persona.present?
         sections << "<h2>User Story</h2>"
-        sections << "<strong>As a</strong> #{esc @request.user_story_persona}<br>"
-        sections << "<strong>I want</strong> #{esc @request.user_story_action}<br>" if @request.user_story_action.present?
+        sections << "<strong>As a</strong> #{esc @request.user_story_persona}<br />"
+        sections << "<strong>I want</strong> #{esc @request.user_story_action}<br />" if @request.user_story_action.present?
         sections << "<strong>So that</strong> #{esc @request.user_story_outcome}" if @request.user_story_outcome.present?
-        sections << "<br>"
+        sections << "<br />"
       end
 
       # Summary for fix/chore requests
       if @request.summary.present?
         sections << "<h2>Summary</h2>"
         sections << "#{esc @request.summary}"
-        sections << "<br>"
+        sections << "<br />"
       end
 
       # Metadata
@@ -95,19 +95,19 @@ module Asana
 
       if metadata.any?
         sections << "<h2>Metadata</h2>"
-        sections << metadata.join("<br>")
-        sections << "<br>"
+        sections << metadata.join("<br />")
+        sections << "<br />"
       end
 
       # Full shaped plan (convert markdown to Asana HTML)
       if @plan_content.present?
-        sections << "<hr>"
+        sections << "<hr />"
         sections << "<h1>Shaped Task Details</h1>"
         sections << markdown_to_asana_html(@plan_content)
       end
 
       # Original request
-      sections << "<hr>"
+      sections << "<hr />"
       sections << "<h2>Original Request</h2>"
       sections << esc(@request.original_input)
 
@@ -130,7 +130,7 @@ module Asana
         if line.match?(/\A\s*---+\s*\z/) || line.match?(/\A\s*\*\*\*+\s*\z/)
           html_parts << close_list(in_list, list_type)
           in_list = false
-          html_parts << "<hr>"
+          html_parts << "<hr />"
           next
         end
 
@@ -176,12 +176,12 @@ module Asana
 
         # Empty lines become line breaks
         if line.strip.empty?
-          html_parts << "<br>"
+          html_parts << "<br />"
           next
         end
 
         # Regular text with inline formatting
-        html_parts << "#{inline_format(line)}<br>"
+        html_parts << "#{inline_format(line)}<br />"
       end
 
       # Close any remaining open list
