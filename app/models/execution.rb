@@ -3,11 +3,11 @@
 class Execution < ApplicationRecord
   belongs_to :request
 
-  # One-time backfill of PR status from GitHub API
-  # Skips if already synced (pr_status_synced_at is present)
-  def sync_pr_status!
-    return if pr_status_synced_at.present?
+  # Fetch PR status from GitHub API as a fallback for missed webhooks.
+  # Skips if already checked within the staleness window (default 2 minutes).
+  def sync_pr_status!(stale_after: 2.minutes)
     return if pr_url.blank?
+    return if pr_status_synced_at.present? && pr_status_synced_at > stale_after.ago
 
     client = GithubApi::Client.new
     return unless client.configured?

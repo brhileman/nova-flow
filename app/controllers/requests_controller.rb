@@ -29,8 +29,8 @@ class RequestsController < ApplicationController
 
   # GET /requests/:id
   def show
-    # One-time backfill of PR status from GitHub API (if not yet synced)
-    if @request.execution&.pr_url.present? && @request.execution.pr_status_synced_at.nil?
+    # Fetch PR status from GitHub if stale (fallback for missed webhooks)
+    if @request.post_execution? && !@request.merged? && !@request.closed? && @request.execution&.pr_url.present?
       @request.execution.sync_pr_status!
     end
 
