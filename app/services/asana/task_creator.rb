@@ -90,9 +90,30 @@ module Asana
       MarkdownToHtml.convert(task_markdown)
     end
 
-    # Assemble the full task description as markdown. MarkdownToHtml will
-    # handle conversion to Asana-safe XML.
+    # Assemble the full task description as markdown. When plan content is
+    # available, use it directly — the agent already produces a well-structured
+    # document with all fields. Only fall back to extracted request fields when
+    # no plan content exists.
     def task_markdown
+      sections = []
+
+      if @plan_content.present?
+        sections << @plan_content
+      else
+        sections += markdown_from_extracted_fields
+      end
+
+      sections << ""
+      sections << "---"
+      sections << "## Original Request"
+      sections << @request.original_input
+
+      sections.join("\n")
+    end
+
+    # Build markdown sections from extracted request fields (fallback when
+    # no plan content is available).
+    def markdown_from_extracted_fields
       sections = []
 
       if @request.user_story_persona.present?
@@ -122,24 +143,32 @@ module Asana
         sections << ""
       end
 
-      if @plan_content.present?
-        sections << "---"
-        sections << "# Shaped Task Details"
-        sections << ""
-        sections << @plan_content
-      end
-
-      sections << ""
-      sections << "---"
-      sections << "## Original Request"
-      sections << @request.original_input
-
-      sections.join("\n")
+      sections
     end
 
     # ── Plain text fallback ──────────────────────────────────────────────
 
     def task_plain_notes
+      sections = []
+
+      if @plan_content.present?
+        sections << @plan_content
+      else
+        sections += plain_text_from_extracted_fields
+      end
+
+      sections << ""
+      sections << "#{"─" * 40}"
+      sections << "ORIGINAL REQUEST"
+      sections << "#{"─" * 40}"
+      sections << @request.original_input
+
+      sections.join("\n")
+    end
+
+    # Build plain-text sections from extracted request fields (fallback when
+    # no plan content is available).
+    def plain_text_from_extracted_fields
       sections = []
 
       if @request.user_story_persona.present?
@@ -169,21 +198,7 @@ module Asana
         sections << ""
       end
 
-      if @plan_content.present?
-        sections << "#{"─" * 40}"
-        sections << "SHAPED TASK DETAILS"
-        sections << "#{"─" * 40}"
-        sections << ""
-        sections << @plan_content
-      end
-
-      sections << ""
-      sections << "#{"─" * 40}"
-      sections << "ORIGINAL REQUEST"
-      sections << "#{"─" * 40}"
-      sections << @request.original_input
-
-      sections.join("\n")
+      sections
     end
 
     # Look up the project's custom fields and auto-map known fields.

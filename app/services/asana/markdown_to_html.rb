@@ -106,10 +106,11 @@ module Asana
     def self.convert(markdown_text)
       return "<body></body>" if markdown_text.blank?
 
-      # Pre-process: strip checkbox markers that Redcarpet doesn't handle
+      # Pre-process: convert checkbox markers to Unicode characters.
+      # Asana doesn't support checkbox HTML, so ☑/☐ give a visual indicator.
       cleaned = markdown_text
-        .gsub(/^(\s*[-*])\s*\[x\]\s*/i, '\1 ')  # checked → plain item
-        .gsub(/^(\s*[-*])\s*\[ \]\s*/, '\1 ')    # unchecked → plain item
+        .gsub(/^(\s*[-*])\s*\[x\]\s*/i, '\1 ☑ ')  # checked → ☑
+        .gsub(/^(\s*[-*])\s*\[ \]\s*/, '\1 ☐ ')    # unchecked → ☐
 
       renderer = AsanaRenderer.new
       md = Redcarpet::Markdown.new(
