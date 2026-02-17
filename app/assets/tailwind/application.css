@@ -90,3 +90,27 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   border-radius: 4px;
 }
+
+/* Kanban drag-and-drop styles */
+.kanban-ghost {
+  opacity: 0.3;
+  border: 2px dashed #00b4d8;
+  background: rgba(0, 180, 216, 0.05);
+  border-radius: 8px;
+}
+
+.kanban-ghost > * {
+  visibility: hidden;
+}
+
+.kanban-drag {
+  background: #1e293b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  border: 1px solid #334155;
+  transform: rotate(2deg);
+}
+
+.kanban-chosen {
+  cursor: grabbing;
+}

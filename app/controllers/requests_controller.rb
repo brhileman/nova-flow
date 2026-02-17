@@ -3,12 +3,12 @@
 class RequestsController < ApplicationController
   include RequestFiltering
 
-  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_assignee, :update_dependencies, :build, :update_plan, :fix_ci ]
+  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_assignee, :update_dependencies, :build, :update_plan, :fix_ci, :move ]
   before_action :require_project, only: [ :index, :new, :create ]
 
   # GET /requests
   def index
-    @requests = current_project.requests
+    @requests = current_project.requests.includes(:created_by, :assignee, :request_group)
     @current_filter = params[:filter] || "all"
 
     # Apply preset filters (needs_action, in_review, etc.)
@@ -40,6 +40,7 @@ class RequestsController < ApplicationController
   # GET /requests/new
   def new
     @request = current_project.requests.build
+    @request.request_group_id = params[:request_group_id] if params[:request_group_id].present?
   end
 
   # POST /requests
@@ -47,6 +48,7 @@ class RequestsController < ApplicationController
   def create
     @request = current_project.requests.build(request_params)
     @request.created_by = current_user
+    @request.request_group_id = params[:request_group_id] if params[:request_group_id].present?
     # Carry over the intake agent so follow-up messages continue the same conversation
     @request.planning_agent_id = session[:intake_agent_id]
     @request.agent_model = session[:intake_model]
@@ -209,11 +211,18 @@ class RequestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "request_row_#{@request.id}",
-          partial: "requests/request_row",
-          locals: { request: @request }
-        )
+        render turbo_stream: [
+          turbo_stream.replace(
+            "request_row_#{@request.id}",
+            partial: "requests/request_row",
+            locals: { request: @request }
+          ),
+          turbo_stream.replace(
+            "request_section_#{@request.id}",
+            partial: "requests/section_selector",
+            locals: { request: @request }
+          )
+        ]
       end
       format.html { redirect_to @request }
       format.json { render json: @request }
@@ -233,11 +242,18 @@ class RequestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "request_priority_#{@request.id}",
-          partial: "requests/priority_selector",
-          locals: { request: @request }
-        )
+        render turbo_stream: [
+          turbo_stream.replace(
+            "request_priority_#{@request.id}",
+            partial: "requests/priority_selector",
+            locals: { request: @request }
+          ),
+          turbo_stream.replace(
+            "request_row_priority_#{@request.id}",
+            partial: "requests/priority_row_selector",
+            locals: { request: @request }
+          )
+        ]
       end
       format.html { redirect_to @request }
       format.json { render json: @request }
@@ -315,6 +331,33 @@ class RequestsController < ApplicationController
       format.turbo_stream { head :unprocessable_entity }
       format.html { redirect_to current_project, alert: "Failed to reorder requests." }
       format.json { render json: { error: e.message }, status: :unprocessable_entity }
+    end
+  end
+
+  # PATCH /requests/:id/move
+  # Move request to a different kanban section (request_group) and update position
+  def move
+    new_group_id = params[:request_group_id].presence
+    new_position = params[:position].to_i
+
+    Request.transaction do
+      @request.update!(request_group_id: new_group_id)
+
+      # Reorder all requests in the target column
+      sibling_ids = params[:sibling_ids] || []
+      sibling_ids.each_with_index do |id, index|
+        Request.where(id: id, project: current_project).update_all(position: index + 1)
+      end
+    end
+
+    respond_to do |format|
+      format.json { render json: { success: true } }
+      format.turbo_stream { head :ok }
+    end
+  rescue StandardError => e
+    respond_to do |format|
+      format.json { render json: { error: e.message }, status: :unprocessable_entity }
+      format.turbo_stream { head :unprocessable_entity }
     end
   end
 

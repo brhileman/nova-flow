@@ -16,7 +16,8 @@ export default class extends Controller {
   ]
 
   static values = {
-    projectId: Number
+    projectId: Number,
+    requestGroupId: { type: String, default: "" }
   }
 
   connect() {
@@ -268,7 +269,8 @@ export default class extends Controller {
         },
         body: JSON.stringify({
           request: { original_input: this.originalInput },
-          plan_content: planContent
+          plan_content: planContent,
+          request_group_id: this.requestGroupIdValue || null
         })
       })
 

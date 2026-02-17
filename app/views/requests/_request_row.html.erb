@@ -125,6 +125,11 @@
       </span>
     </td>
 
+    <%# Priority column — inline editable select %>
+    <td class="px-3 py-3 whitespace-nowrap">
+      <%= render "requests/priority_row_selector", request: request %>
+    </td>
+
     <%# Assignee column %>
     <td class="px-3 py-3 whitespace-nowrap">
       <% if request.assignee.present? %>

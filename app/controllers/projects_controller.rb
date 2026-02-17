@@ -23,6 +23,7 @@ class ProjectsController < ApplicationController
   end
 
   def show
+    @current_view = params[:view] || "all_requests"
     @requests = @project.requests
     @current_filter = params[:filter] || "all"
 
@@ -36,8 +37,12 @@ class ProjectsController < ApplicationController
       @requests = @requests.created_by_user(current_user)
     end
 
-    # Apply column sorting and inline filters (type, stage)
-    @requests = apply_request_sorting_and_filtering(@requests)
+    if @current_view == "planning"
+      load_kanban_data
+    else
+      # Apply column sorting and inline filters (type, stage)
+      @requests = apply_request_sorting_and_filtering(@requests)
+    end
 
     # Set current project in session when viewing a project page
     session[:current_project_id] = @project.id
@@ -77,5 +82,45 @@ class ProjectsController < ApplicationController
 
   def project_params
     params.require(:project).permit(:name, :repo_url, :default_branch)
+  end
+
+  def load_kanban_data
+    @type_filters = Array(params[:type_filter]).select(&:present?)
+    @stage_filters = Array(params[:stage_filter]).select(&:present?)
+    @priority_filters = Array(params[:priority_filter]).select(&:present?)
+
+    base_requests = @requests
+    base_requests = apply_kanban_type_filter(base_requests)
+    base_requests = apply_kanban_stage_filter(base_requests)
+    base_requests = apply_kanban_priority_filter(base_requests)
+
+    @sections = @project.request_groups.ordered
+    @ungrouped_requests = base_requests.where(request_group_id: nil)
+                                       .order(position: :asc, created_at: :desc)
+
+    @section_requests = {}
+    @sections.each do |section|
+      @section_requests[section.id] = base_requests.where(request_group_id: section.id)
+                                                    .order(position: :asc, created_at: :desc)
+    end
+  end
+
+  def apply_kanban_type_filter(requests)
+    return requests unless @type_filters.any?
+
+    requests.where(request_type: @type_filters.map { |t| Request.request_types[t] }.compact)
+  end
+
+  def apply_kanban_stage_filter(requests)
+    return requests unless @stage_filters.any?
+
+    statuses = @stage_filters.flat_map { |stage| RequestFiltering::STAGE_STATUS_MAP[stage] }.compact
+    statuses.any? ? requests.where(status: statuses) : requests
+  end
+
+  def apply_kanban_priority_filter(requests)
+    return requests unless @priority_filters.any?
+
+    requests.where(priority: @priority_filters.map { |p| Request.priorities[p] }.compact)
   end
 end

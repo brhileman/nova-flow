@@ -1,0 +1,59 @@
+<%#
+  Kanban Column Header - section name, count, and actions
+  Locals: section (RequestGroup or nil for ungrouped), project, request_count
+%>
+<%
+  is_ungrouped = section.nil?
+  header_id = is_ungrouped ? "kanban_column_header_ungrouped" : "kanban_column_header_#{section.id}"
+%>
+
+<div id="<%= header_id %>" class="px-3 py-3 border-b border-slate-700/50">
+  <div class="flex items-center justify-between gap-2">
+    <% if is_ungrouped %>
+      <div class="flex items-center gap-2 min-w-0">
+        <h3 class="text-sm font-semibold text-slate-200 truncate">Untitled section</h3>
+        <span class="flex-shrink-0 text-xs text-slate-400 bg-slate-700 rounded-full px-2 py-0.5" data-kanban-count><%= request_count %></span>
+      </div>
+    <% else %>
+      <div class="flex items-center gap-2 min-w-0 flex-1" data-controller="inline-edit">
+        <%# Display mode %>
+        <div data-inline-edit-target="display" class="flex items-center gap-2 min-w-0 cursor-pointer" data-action="click->inline-edit#toggle">
+          <h3 class="text-sm font-semibold text-slate-200 truncate"><%= section.name %></h3>
+          <span class="flex-shrink-0 text-xs text-slate-400 bg-slate-700 rounded-full px-2 py-0.5" data-kanban-count><%= request_count %></span>
+        </div>
+
+        <%# Edit mode %>
+        <div data-inline-edit-target="form" class="hidden flex-1">
+          <%= form_with model: section,
+                        url: project_request_group_path(project, section),
+                        method: :patch,
+                        data: { turbo_stream: true },
+                        class: "flex gap-1" do |f| %>
+            <%= f.text_field :name,
+                value: section.name,
+                class: "flex-1 px-2 py-1 text-sm bg-slate-800 border border-slate-600 rounded text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 min-w-0",
+                data: { action: "keydown.escape->inline-edit#cancel" } %>
+            <%= f.submit "Save",
+                class: "px-2 py-1 text-xs font-medium bg-[#00b4d8] text-white rounded hover:bg-[#0096b4] transition-colors cursor-pointer" %>
+            <button type="button"
+                    data-action="click->inline-edit#cancel"
+                    class="px-2 py-1 text-xs text-slate-400 hover:text-slate-300 transition-colors">
+              Cancel
+            </button>
+          <% end %>
+        </div>
+      </div>
+
+      <%# Delete section button %>
+      <%= button_to project_request_group_path(project, section, source: "kanban"),
+            method: :delete,
+            data: { turbo_stream: true, turbo_confirm: "Delete \"#{section.name}\"? Requests will move back to the unsorted section." },
+            class: "flex-shrink-0 p-1 rounded text-slate-500 hover:text-red-400 hover:bg-slate-700 transition-colors",
+            title: "Delete section" do %>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      <% end %>
+    <% end %>
+  </div>
+</div>

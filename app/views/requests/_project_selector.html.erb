@@ -118,12 +118,23 @@
   </div>
 
   <%# Created by info %>
-  <% if req.created_by %>
-    <div class="px-3 py-3">
-      <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-500">Created by</span>
-        <span class="text-slate-300"><%= req.created_by.name %></span>
-      </div>
+  <div class="px-3 py-3">
+    <div class="flex items-center justify-between text-xs">
+      <span class="text-slate-500">Created by</span>
+      <% if req.created_by.present? %>
+        <div class="flex items-center gap-1.5">
+          <% if req.created_by.avatar_url.present? %>
+            <img src="<%= req.created_by.avatar_url %>" class="w-4 h-4 rounded-full object-cover" alt="<%= req.created_by.name %>" referrerpolicy="no-referrer" />
+          <% else %>
+            <span class="w-4 h-4 rounded-full bg-slate-600 text-[10px] font-medium text-slate-300 flex items-center justify-center">
+              <%= req.created_by.initials.first %>
+            </span>
+          <% end %>
+          <span class="text-slate-300"><%= req.created_by.name %></span>
+        </div>
+      <% else %>
+        <span class="text-slate-500">Unknown</span>
+      <% end %>
     </div>
-  <% end %>
+  </div>
 </div>

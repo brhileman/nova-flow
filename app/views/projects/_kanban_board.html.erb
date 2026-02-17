@@ -1,0 +1,197 @@
+<%#
+  Kanban Board - Planning view with draggable request cards across sections
+  Locals: project, sections, ungrouped_requests, section_requests
+%>
+<turbo-frame id="planning_board">
+  <%# Filter bar %>
+  <div class="flex items-center gap-3 mb-4">
+    <span class="text-xs font-medium text-slate-400 uppercase tracking-wide">Filter:</span>
+    <div class="flex items-center gap-2">
+      <div class="relative inline-flex" data-controller="column-filter" data-column-filter-param-value="type_filter" data-column-filter-frame-value="planning_board">
+        <button type="button"
+                data-action="click->column-filter#toggle"
+                data-column-filter-target="trigger"
+                class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors <%= @type_filters&.any? ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400 hover:bg-slate-600' %>">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          Type
+        </button>
+        <div data-column-filter-target="menu"
+             class="hidden z-50 w-48 rounded-lg bg-slate-700 border border-slate-600 shadow-xl py-2">
+          <div class="px-3 py-1.5 text-xs font-medium text-slate-400 uppercase tracking-wide border-b border-slate-600 mb-1">
+            Type
+          </div>
+          <% [["New Feature", "new_feature"], ["Update", "update"], ["Bug Fix", "fix"], ["Chore", "chore"]].each do |label, value| %>
+            <label class="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-600/50 cursor-pointer">
+              <input type="checkbox"
+                     value="<%= value %>"
+                     data-column-filter-target="checkbox"
+                     <%= 'checked' if @type_filters&.include?(value) %>
+                     class="rounded border-slate-500 bg-slate-800 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-0 h-3.5 w-3.5">
+              <%= label %>
+            </label>
+          <% end %>
+          <div class="flex items-center justify-between px-3 pt-2 mt-1 border-t border-slate-600">
+            <button type="button"
+                    data-action="click->column-filter#clear"
+                    class="text-xs text-slate-400 hover:text-slate-200 transition-colors">
+              Clear
+            </button>
+            <button type="button"
+                    data-action="click->column-filter#apply"
+                    class="text-xs font-medium text-cyan-400 hover:text-cyan-300 transition-colors px-2 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20">
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative inline-flex" data-controller="column-filter" data-column-filter-param-value="stage_filter" data-column-filter-frame-value="planning_board">
+        <button type="button"
+                data-action="click->column-filter#toggle"
+                data-column-filter-target="trigger"
+                class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors <%= @stage_filters&.any? ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400 hover:bg-slate-600' %>">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          Stage
+        </button>
+        <div data-column-filter-target="menu"
+             class="hidden z-50 w-48 rounded-lg bg-slate-700 border border-slate-600 shadow-xl py-2">
+          <div class="px-3 py-1.5 text-xs font-medium text-slate-400 uppercase tracking-wide border-b border-slate-600 mb-1">
+            Stage
+          </div>
+          <% [["Planning", "planning"], ["Coding", "coding"], ["Review", "review"], ["Merged", "merged"], ["Closed", "closed"]].each do |label, value| %>
+            <label class="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-600/50 cursor-pointer">
+              <input type="checkbox"
+                     value="<%= value %>"
+                     data-column-filter-target="checkbox"
+                     <%= 'checked' if @stage_filters&.include?(value) %>
+                     class="rounded border-slate-500 bg-slate-800 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-0 h-3.5 w-3.5">
+              <%= label %>
+            </label>
+          <% end %>
+          <div class="flex items-center justify-between px-3 pt-2 mt-1 border-t border-slate-600">
+            <button type="button"
+                    data-action="click->column-filter#clear"
+                    class="text-xs text-slate-400 hover:text-slate-200 transition-colors">
+              Clear
+            </button>
+            <button type="button"
+                    data-action="click->column-filter#apply"
+                    class="text-xs font-medium text-cyan-400 hover:text-cyan-300 transition-colors px-2 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20">
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative inline-flex" data-controller="column-filter" data-column-filter-param-value="priority_filter" data-column-filter-frame-value="planning_board">
+        <button type="button"
+                data-action="click->column-filter#toggle"
+                data-column-filter-target="trigger"
+                class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors <%= @priority_filters&.any? ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400 hover:bg-slate-600' %>">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          Priority
+        </button>
+        <div data-column-filter-target="menu"
+             class="hidden z-50 w-48 rounded-lg bg-slate-700 border border-slate-600 shadow-xl py-2">
+          <div class="px-3 py-1.5 text-xs font-medium text-slate-400 uppercase tracking-wide border-b border-slate-600 mb-1">
+            Priority
+          </div>
+          <% [["High", "high"], ["Medium", "medium"], ["Low", "low"]].each do |label, value| %>
+            <label class="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-600/50 cursor-pointer">
+              <input type="checkbox"
+                     value="<%= value %>"
+                     data-column-filter-target="checkbox"
+                     <%= 'checked' if @priority_filters&.include?(value) %>
+                     class="rounded border-slate-500 bg-slate-800 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-0 h-3.5 w-3.5">
+              <%= label %>
+            </label>
+          <% end %>
+          <div class="flex items-center justify-between px-3 pt-2 mt-1 border-t border-slate-600">
+            <button type="button"
+                    data-action="click->column-filter#clear"
+                    class="text-xs text-slate-400 hover:text-slate-200 transition-colors">
+              Clear
+            </button>
+            <button type="button"
+                    data-action="click->column-filter#apply"
+                    class="text-xs font-medium text-cyan-400 hover:text-cyan-300 transition-colors px-2 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20">
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <% if @type_filters&.any? || @stage_filters&.any? || @priority_filters&.any? %>
+        <%= link_to project_path(project, view: "planning"),
+              class: "text-xs text-cyan-400 hover:text-cyan-300 transition-colors ml-1" do %>
+          Clear all
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Kanban columns container %>
+  <div class="flex gap-4 overflow-x-auto pb-4 items-start"
+       data-controller="kanban"
+       data-kanban-move-url-value="<%= "/" %>"
+       data-kanban-project-id-value="<%= project.id %>">
+
+    <%# Untitled section (ungrouped requests) %>
+    <%= render "projects/kanban_column",
+               section: nil,
+               requests: ungrouped_requests,
+               project: project %>
+
+    <%# Named sections %>
+    <% sections.each do |section| %>
+      <%= render "projects/kanban_column",
+                 section: section,
+                 requests: section_requests[section.id] || [],
+                 project: project %>
+    <% end %>
+
+    <%# Add section button %>
+    <div id="kanban_add_section" class="flex-shrink-0" data-controller="toggle">
+      <div data-toggle-target="trigger">
+        <button type="button"
+                data-action="click->toggle#toggle"
+                class="inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-slate-600 px-6 py-3 text-sm font-medium text-slate-400 hover:border-slate-500 hover:text-slate-300 transition-colors min-w-[200px] justify-center">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Add section
+        </button>
+      </div>
+      <div data-toggle-target="content" class="hidden min-w-[200px]">
+        <%= form_with url: project_request_groups_path(project),
+                      method: :post,
+                      data: { turbo_stream: true },
+                      class: "flex gap-2" do |f| %>
+          <input type="hidden" name="source" value="kanban">
+          <div>
+            <input type="text"
+                   name="request_group[name]"
+                   placeholder="Section name..."
+                   autofocus
+                   class="w-full px-3 py-2 text-sm bg-slate-800 border border-slate-600 rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500">
+            <div class="flex gap-2 mt-2">
+              <%= f.submit "Add",
+                  class: "px-3 py-1.5 text-xs font-medium bg-[#00b4d8] text-white rounded-md hover:bg-[#0096b4] transition-colors cursor-pointer" %>
+              <button type="button"
+                      data-action="click->toggle#toggle"
+                      class="px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-300 transition-colors">
+                Cancel
+              </button>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</turbo-frame>

@@ -5,7 +5,7 @@
 module RequestFiltering
   extend ActiveSupport::Concern
 
-  ALLOWED_SORT_COLUMNS = %w[request_number request_type created_at status assignee].freeze
+  ALLOWED_SORT_COLUMNS = %w[request_number request_type created_at status priority assignee].freeze
   DEFAULT_SORT = "created_at"
   DEFAULT_DIRECTION = "desc"
 
@@ -23,10 +23,11 @@ module RequestFiltering
   # Apply sorting and filtering to a requests scope.
   # Sets @sort_column, @sort_direction, @type_filters, @stage_filters for use in views.
   def apply_request_sorting_and_filtering(requests)
-    @sort_column    = sort_column
-    @sort_direction = sort_direction
-    @type_filters   = Array(params[:type_filter]).select(&:present?)
-    @stage_filters  = Array(params[:stage_filter]).select(&:present?)
+    @sort_column      = sort_column
+    @sort_direction   = sort_direction
+    @type_filters     = Array(params[:type_filter]).select(&:present?)
+    @stage_filters    = Array(params[:stage_filter]).select(&:present?)
+    @priority_filters = Array(params[:priority_filter]).select(&:present?)
 
     # Apply type filter (multi-select)
     if @type_filters.any?
@@ -37,6 +38,11 @@ module RequestFiltering
     if @stage_filters.any?
       statuses = @stage_filters.flat_map { |stage| STAGE_STATUS_MAP[stage] }.compact
       requests = requests.where(status: statuses) if statuses.any?
+    end
+
+    # Apply priority filter (multi-select)
+    if @priority_filters.any?
+      requests = requests.where(priority: @priority_filters.map { |p| Request.priorities[p] }.compact)
     end
 
     # Apply sorting
@@ -69,6 +75,10 @@ module RequestFiltering
         END #{direction == 'desc' ? 'DESC' : 'ASC'}
       SQL
       requests.order(phase_order)
+    elsif column == "priority"
+      # priority is an integer enum (high:0, medium:1, low:2); NULLs always last
+      dir = direction == "desc" ? "DESC" : "ASC"
+      requests.order(Arel.sql("priority #{dir} NULLS LAST"))
     elsif column == "assignee"
       # Sort by assignee name via left join; unassigned (NULL) always last
       dir = direction == "desc" ? "DESC" : "ASC"

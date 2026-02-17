@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_17_062335) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_17_063927) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -227,11 +227,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_062335) do
     t.bigint "decomposition_plan_id"
     t.text "description"
     t.string "name", null: false
+    t.integer "position"
     t.bigint "project_id", null: false
     t.datetime "updated_at", null: false
     t.index ["created_by_id"], name: "index_request_groups_on_created_by_id"
     t.index ["decomposition_plan_id"], name: "index_request_groups_on_decomposition_plan_id"
     t.index ["project_id", "name"], name: "index_request_groups_on_project_id_and_name", unique: true
+    t.index ["project_id", "position"], name: "index_request_groups_on_project_id_and_position"
     t.index ["project_id"], name: "index_request_groups_on_project_id"
   end
 

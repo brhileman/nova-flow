@@ -1,0 +1,23 @@
+<%# Compact priority selector for table rows — native <select> to avoid overflow clipping %>
+<% request = local_assigns[:request] %>
+<div id="request_row_priority_<%= request.id %>">
+  <%= form_with url: update_priority_request_path(request), method: :patch, data: { turbo_stream: true } do %>
+    <%
+      priority_text_color = case request.priority
+      when "high" then "text-red-400"
+      when "medium" then "text-amber-400"
+      when "low" then "text-slate-400"
+      else "text-slate-500"
+      end
+    %>
+    <select name="priority"
+            data-controller="auto-submit"
+            data-action="change->auto-submit#submit"
+            class="bg-transparent text-xs rounded border-slate-600 hover:border-slate-500 focus:border-cyan-500 focus:ring-0 py-0.5 pl-1.5 pr-6 cursor-pointer <%= priority_text_color %>">
+      <option value="" class="bg-slate-800 text-slate-400" <%= 'selected' unless request.priority.present? %>>—</option>
+      <option value="high" class="bg-slate-800" <%= 'selected' if request.priority == 'high' %>>High</option>
+      <option value="medium" class="bg-slate-800" <%= 'selected' if request.priority == 'medium' %>>Medium</option>
+      <option value="low" class="bg-slate-800" <%= 'selected' if request.priority == 'low' %>>Low</option>
+    </select>
+  <% end %>
+</div>

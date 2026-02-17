@@ -25,8 +25,12 @@ Rails.application.routes.draw do
     # Project team members
     resources :memberships, controller: "project_memberships", only: [ :create, :destroy ]
 
-    # Request groups for organizing requests
-    resources :request_groups, only: [ :create, :destroy ]
+    # Request groups for organizing requests (kanban sections)
+    resources :request_groups, only: [ :create, :destroy, :update ] do
+      collection do
+        patch :reorder    # Bulk update section positions for drag-and-drop
+      end
+    end
 
     # Decomposition plans for breaking down initiatives into requests
     resources :decomposition_plans, only: [ :new, :create, :show ] do
@@ -100,6 +104,7 @@ Rails.application.routes.draw do
       patch :update_plan         # Auto-save plan content
       post :team_comment         # Add team comment (internal discussion)
       patch :update_group        # Update request's group assignment
+      patch :move                # Move request to different kanban section (group + position)
       patch :update_priority     # Update request's priority
       patch :update_assignee     # Update request's assignee
       patch :update_dependencies # Update request's dependencies

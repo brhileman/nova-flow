@@ -3,7 +3,8 @@
 <%# Height: 100vh minus header (4rem) minus main py-8 padding (4rem) = calc(100vh - 8rem) %>
 <div class="flex flex-col h-[calc(100vh-8rem)] bg-slate-900" 
      data-controller="intake"
-     data-intake-project-id-value="<%= current_project.id %>">
+     data-intake-project-id-value="<%= current_project.id %>"
+     data-intake-request-group-id-value="<%= @request.request_group_id %>">
   
   <%# Input form (shown initially) %>
   <div data-intake-target="inputForm" class="flex-1 flex flex-col p-6">

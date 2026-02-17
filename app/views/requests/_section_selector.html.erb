@@ -1,0 +1,11 @@
+<%# Section display — read-only indicator of which kanban section this request belongs to %>
+<% request = local_assigns[:request] %>
+<% current_group = request.request_group %>
+<div id="request_section_<%= request.id %>" class="flex items-center justify-between text-sm">
+  <span class="text-slate-400">Section</span>
+  <% if current_group %>
+    <span class="text-slate-300"><%= current_group.name.truncate(20) %></span>
+  <% else %>
+    <span class="text-slate-500">None</span>
+  <% end %>
+</div>

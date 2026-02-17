@@ -1,0 +1,43 @@
+<%#
+  Kanban Column - A single section column on the kanban board
+  Locals: section (RequestGroup or nil for ungrouped), requests, project
+%>
+<%
+  is_ungrouped = section.nil?
+  column_id = is_ungrouped ? "kanban_column_ungrouped" : "kanban_column_#{section.id}"
+  group_id = is_ungrouped ? "" : section.id.to_s
+  request_count = requests.respond_to?(:count) ? requests.count : requests.size
+%>
+
+<div id="<%= column_id %>"
+     class="flex-shrink-0 w-[280px] min-w-[280px] bg-slate-800/50 rounded-lg border border-slate-700 flex flex-col max-h-[calc(100vh-240px)]"
+     data-kanban-target="column"
+     data-group-id="<%= group_id %>">
+
+  <%# Column Header %>
+  <%= render "projects/kanban_column_header",
+             section: section,
+             project: project,
+             request_count: request_count %>
+
+  <%# Scrollable card list — min-height ensures empty columns are valid drop zones %>
+  <div class="flex-1 overflow-y-auto px-2 pt-2 pb-2 space-y-2 min-h-[80px]"
+       data-kanban-target="cardList"
+       data-group-id="<%= group_id %>">
+    <% requests.each do |req| %>
+      <%= render "projects/kanban_card", request: req %>
+    <% end %>
+  </div>
+
+  <%# Add request footer %>
+  <div class="px-2 py-2 border-t border-slate-700/50">
+    <%= link_to new_request_path(request_group_id: is_ungrouped ? nil : section.id),
+          class: "flex items-center gap-1.5 w-full px-2 py-1.5 text-sm text-slate-400 hover:text-slate-300 hover:bg-slate-700/50 rounded-md transition-colors",
+          data: { turbo_frame: "_top" } do %>
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Add request
+    <% end %>
+  </div>
+</div>

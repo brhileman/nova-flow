@@ -50,23 +50,17 @@
     <%# Assignee %>
     <%= render "assignee_selector", request: request %>
 
+    <%# Section %>
+    <%= render "section_selector", request: request %>
+
     <%# Type %>
     <div class="flex items-center justify-between text-sm">
       <span class="text-slate-400">Type</span>
       <span class="text-slate-300"><%= request.request_type&.humanize || 'Not set' %></span>
     </div>
     
-    <%# Priority %>
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-slate-400">Priority</span>
-      <span class="text-slate-300"><%= request.priority&.humanize || 'Not set' %></span>
-    </div>
-    
-    <%# Dependencies %>
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-slate-400">Dependencies</span>
-      <span class="text-slate-300"><%= request.dependencies.presence || 'None' %></span>
-    </div>
+    <%# Priority — editable dropdown %>
+    <%= render "priority_selector", request: request %>
     
     <%# Created date %>
     <div class="flex items-center justify-between text-sm">
@@ -77,7 +71,20 @@
     <%# Created by %>
     <div class="flex items-center justify-between text-sm">
       <span class="text-slate-400">Created by</span>
-      <span class="text-slate-300"><%= request.created_by&.name || 'Unknown' %></span>
+      <div class="flex items-center gap-1.5">
+        <% if request.created_by.present? %>
+          <% if request.created_by.avatar_url.present? %>
+            <img src="<%= request.created_by.avatar_url %>" class="w-4 h-4 rounded-full object-cover" alt="<%= request.created_by.name %>" referrerpolicy="no-referrer" />
+          <% else %>
+            <span class="w-4 h-4 rounded-full bg-slate-600 text-[10px] font-medium text-slate-300 flex items-center justify-center">
+              <%= request.created_by.initials.first %>
+            </span>
+          <% end %>
+          <span class="text-slate-300"><%= request.created_by.name %></span>
+        <% else %>
+          <span class="text-slate-500">Unknown</span>
+        <% end %>
+      </div>
     </div>
   </div>
   
