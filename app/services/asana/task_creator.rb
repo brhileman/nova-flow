@@ -135,7 +135,7 @@ module Asana
         end
 
         # Headers
-        if (m = line.match(/\A(#{1,3})\s+(.+)/))
+        if (m = line.match(/\A(\#{1,3})\s+(.+)/))
           html_parts << close_list(in_list, list_type)
           in_list = false
           level = m[1].length
@@ -233,8 +233,6 @@ module Asana
           if cf["name"]&.strip&.downcase == LPL_STATUS_FIELD.downcase && cf["type"] == "enum"
             # Find the "Shaping" enum option
             enum_options = cf["enum_options"] || []
-            planning_option = enum_options.find { |opt| opt["name"]&.strip&.downcase == LPL_STATUS_VALUE.downcase }
-
             planning_option = enum_options.find { |opt| opt["name"]&.strip&.downcase == LPL_STATUS_VALUE.downcase }
 
             if planning_option
