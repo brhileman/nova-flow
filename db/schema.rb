@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_17_030110) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_17_062335) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -238,6 +238,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_030110) do
   create_table "public.requests", force: :cascade do |t|
     t.integer "agent_message_count_at_followup"
     t.string "agent_model"
+    t.bigint "assignee_id"
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.text "dependencies"
@@ -260,6 +261,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_030110) do
     t.text "user_story_action"
     t.text "user_story_outcome"
     t.string "user_story_persona"
+    t.index ["assignee_id"], name: "index_requests_on_assignee_id"
     t.index ["created_by_id"], name: "index_requests_on_created_by_id"
     t.index ["project_id", "position"], name: "index_requests_on_project_id_and_position"
     t.index ["project_id", "request_number"], name: "index_requests_on_project_id_and_request_number", unique: true
@@ -444,6 +446,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_030110) do
   add_foreign_key "public.request_groups", "public.users", column: "created_by_id"
   add_foreign_key "public.requests", "public.projects"
   add_foreign_key "public.requests", "public.request_groups"
+  add_foreign_key "public.requests", "public.users", column: "assignee_id"
   add_foreign_key "public.requests", "public.users", column: "created_by_id"
   add_foreign_key "public.solid_queue_blocked_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "public.solid_queue_claimed_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade

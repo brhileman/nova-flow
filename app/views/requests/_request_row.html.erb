@@ -93,20 +93,6 @@
       </div>
     </td>
     
-    <%# Group column %>
-    <td class="px-3 py-3 whitespace-nowrap">
-      <% if request.request_group.present? %>
-        <span class="inline-flex items-center gap-1 rounded-md bg-purple-900/50 px-2 py-1 text-xs font-medium text-purple-300">
-          <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
-          <%= request.request_group.name.truncate(20) %>
-        </span>
-      <% else %>
-        <span class="text-slate-500 text-sm">—</span>
-      <% end %>
-    </td>
-
     <%# Project column (optional - shown in cross-project views) %>
     <% if show_project_column %>
       <td class="px-3 py-3 whitespace-nowrap">
@@ -138,6 +124,21 @@
         <%= stage %>
       </span>
     </td>
+
+    <%# Assignee column %>
+    <td class="px-3 py-3 whitespace-nowrap">
+      <% if request.assignee.present? %>
+        <% if request.assignee.avatar_url.present? %>
+          <img src="<%= request.assignee.avatar_url %>" class="w-6 h-6 rounded-full object-cover" alt="<%= request.assignee.name %>" title="<%= request.assignee.name %>" referrerpolicy="no-referrer" />
+        <% else %>
+          <span class="w-6 h-6 rounded-full bg-slate-600 text-[10px] font-medium text-slate-300 flex items-center justify-center" title="<%= request.assignee.name %>">
+            <%= request.assignee.name&.chars&.first&.upcase %>
+          </span>
+        <% end %>
+      <% else %>
+        <span class="text-slate-500 text-sm">&mdash;</span>
+      <% end %>
+    </td>
     
     <%# Agent status column %>
     <td class="px-3 py-3 whitespace-nowrap">
@@ -154,22 +155,6 @@
           <span class="flex h-1.5 w-1.5 rounded-full bg-slate-500"></span>
           Idle
         </span>
-      <% end %>
-    </td>
-    
-    <%# Pending tasks column %>
-    <td class="px-3 py-3">
-      <%
-        # Check if design input is still pending
-        design_pending = request.requires_design_input && 
-                         request.design_guidance.blank? && 
-                         request.status == "plan_ready"
-      %>
-      
-      <% if design_pending %>
-        <div class="text-sm text-slate-300">Design needed</div>
-      <% else %>
-        <span class="text-slate-500 text-sm">—</span>
       <% end %>
     </td>
     

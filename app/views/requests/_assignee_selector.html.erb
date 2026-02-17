@@ -1,0 +1,55 @@
+<%# Assignee Selector Dropdown %>
+<% request = local_assigns[:request] %>
+<div id="request_assignee_<%= request.id %>" class="flex items-center justify-between" data-controller="dropdown">
+  <span class="text-xs text-slate-500">Assignee</span>
+  <div class="relative">
+    <button type="button"
+            data-action="click->dropdown#toggle"
+            class="inline-flex items-center gap-1.5 text-xs hover:bg-slate-700 rounded px-1.5 py-0.5 transition-colors">
+      <% if request.assignee.present? %>
+        <% if request.assignee.avatar_url.present? %>
+          <img src="<%= request.assignee.avatar_url %>" class="w-4 h-4 rounded-full object-cover" alt="<%= request.assignee.name %>" referrerpolicy="no-referrer" />
+        <% else %>
+          <span class="w-4 h-4 rounded-full bg-slate-600 text-[10px] font-medium text-slate-300 flex items-center justify-center">
+            <%= request.assignee.name&.chars&.first&.upcase %>
+          </span>
+        <% end %>
+        <span class="text-slate-300"><%= request.assignee.name %></span>
+      <% else %>
+        <span class="text-slate-500">Unassigned</span>
+      <% end %>
+      <svg class="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+
+    <div data-dropdown-target="menu"
+         class="hidden absolute right-0 mt-1 w-48 rounded-lg bg-slate-700 border border-slate-600 shadow-lg z-50 py-1 max-h-60 overflow-y-auto">
+      <% request.project.members.order(:name).each do |member| %>
+        <%= button_to update_assignee_request_path(request, assignee_id: member.id),
+            method: :patch,
+            data: { turbo_stream: true },
+            class: "w-full text-left px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-600 transition-colors flex items-center gap-2 #{request.assignee_id == member.id ? 'bg-slate-600' : ''}" do %>
+          <% if member.avatar_url.present? %>
+            <img src="<%= member.avatar_url %>" class="w-5 h-5 rounded-full object-cover flex-shrink-0" alt="<%= member.name %>" referrerpolicy="no-referrer" />
+          <% else %>
+            <span class="w-5 h-5 rounded-full bg-slate-500 text-[10px] font-medium text-slate-200 flex items-center justify-center flex-shrink-0">
+              <%= member.name&.chars&.first&.upcase %>
+            </span>
+          <% end %>
+          <span class="truncate"><%= member.name %></span>
+        <% end %>
+      <% end %>
+      <% if request.assignee.present? %>
+        <div class="border-t border-slate-600 mt-1 pt-1">
+          <%= button_to update_assignee_request_path(request, assignee_id: ""),
+              method: :patch,
+              data: { turbo_stream: true },
+              class: "w-full text-left px-3 py-1.5 text-xs text-slate-500 hover:bg-slate-600 transition-colors" do %>
+            Clear
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -47,12 +47,9 @@
   
   <%# Metadata fields %>
   <div class="border-t border-slate-700 pt-4 space-y-3">
-    <%# Group %>
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-slate-400">Group</span>
-      <span class="text-slate-300"><%= request.request_group&.name || 'None' %></span>
-    </div>
-    
+    <%# Assignee %>
+    <%= render "assignee_selector", request: request %>
+
     <%# Type %>
     <div class="flex items-center justify-between text-sm">
       <span class="text-slate-400">Type</span>

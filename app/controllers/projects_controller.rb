@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ProjectsController < ApplicationController
+  include RequestFiltering
+
   before_action :set_project, only: [ :show, :select, :context ]
 
   def new
@@ -24,18 +26,18 @@ class ProjectsController < ApplicationController
     @requests = @project.requests
     @current_filter = params[:filter] || "all"
 
-    # Apply filters based on params (same logic as RequestsController)
+    # Apply preset filters (needs_action, in_review, etc.)
     case @current_filter
     when "needs_action"
-      @requests = @requests.needs_action.order(created_at: :desc)
+      @requests = @requests.needs_action
     when "in_review"
-      @requests = @requests.in_review.order(created_at: :desc)
+      @requests = @requests.in_review
     when "created_by_me"
-      @requests = @requests.created_by_user(current_user).order(created_at: :desc)
-    else
-      # "all" filter - use manual position ordering for drag-and-drop
-      @requests = @requests.ordered_by_position
+      @requests = @requests.created_by_user(current_user)
     end
+
+    # Apply column sorting and inline filters (type, stage)
+    @requests = apply_request_sorting_and_filtering(@requests)
 
     # Set current project in session when viewing a project page
     session[:current_project_id] = @project.id

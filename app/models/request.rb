@@ -5,6 +5,7 @@ class Request < ApplicationRecord
 
   belongs_to :project
   belongs_to :created_by, class_name: "User", optional: true
+  belongs_to :assignee, class_name: "User", optional: true
   belongs_to :request_group, optional: true
   has_many :plans, dependent: :destroy
   has_one :execution, dependent: :destroy

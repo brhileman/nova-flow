@@ -101,6 +101,7 @@ Rails.application.routes.draw do
       post :team_comment         # Add team comment (internal discussion)
       patch :update_group        # Update request's group assignment
       patch :update_priority     # Update request's priority
+      patch :update_assignee     # Update request's assignee
       patch :update_dependencies # Update request's dependencies
       post :fix_ci               # Send CI failure details to agent
     end

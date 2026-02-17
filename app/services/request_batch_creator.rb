@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 # Creates a batch of requests from a decomposition plan
-# Creates a request group and all associated requests with pre-drafted plans
 class RequestBatchCreator
-  attr_reader :decomposition_plan, :request_group, :created_requests, :errors
+  attr_reader :decomposition_plan, :created_requests, :errors
 
   def initialize(decomposition_plan)
     @decomposition_plan = decomposition_plan
@@ -34,14 +33,10 @@ class RequestBatchCreator
     return add_error("No requests selected") if requests_data.empty?
 
     ActiveRecord::Base.transaction do
-      # 1. Create the request group
-      @request_group = create_request_group(extracted[:title])
-      raise ActiveRecord::Rollback unless @request_group.persisted?
-
-      # 2. Get the current max position for the project
+      # Get the current max position for the project
       base_position = @project.requests.maximum(:position) || 0
 
-      # 3. Create each request with its plan
+      # Create each request with its plan
       requests_data.each_with_index do |request_data, index|
         request = create_request_with_plan(request_data, base_position + index + 1)
 
@@ -53,7 +48,7 @@ class RequestBatchCreator
         end
       end
 
-      # 4. Update decomposition plan status
+      # Update decomposition plan status
       decomposition_plan.update!(status: "approved")
     end
 
@@ -109,7 +104,6 @@ class RequestBatchCreator
       original_input: original_input,
       status: "plan_ready",
       request_type: request_type,
-      request_group: @request_group,
       created_by: decomposition_plan.created_by,
       position: position,
       priority: priority,

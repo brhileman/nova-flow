@@ -1,15 +1,18 @@
 # frozen_string_literal: true
 
 class RequestsController < ApplicationController
-  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_dependencies, :build, :update_plan, :fix_ci ]
+  include RequestFiltering
+
+  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_assignee, :update_dependencies, :build, :update_plan, :fix_ci ]
   before_action :require_project, only: [ :index, :new, :create ]
 
   # GET /requests
   def index
     @requests = current_project.requests
+    @current_filter = params[:filter] || "all"
 
-    # Apply filters based on params
-    case params[:filter]
+    # Apply preset filters (needs_action, in_review, etc.)
+    case @current_filter
     when "needs_action"
       @requests = @requests.needs_action
     when "in_review"
@@ -18,13 +21,8 @@ class RequestsController < ApplicationController
       @requests = @requests.created_by_user(current_user)
     end
 
-    # Apply status filter if specified
-    if params[:status].present?
-      @requests = @requests.by_phase(params[:status])
-    end
-
-    @requests = @requests.order(created_at: :desc)
-    @current_filter = params[:filter] || "all"
+    # Apply column sorting and inline filters (type, stage)
+    @requests = apply_request_sorting_and_filtering(@requests)
   end
 
   # GET /requests/:id
@@ -240,6 +238,38 @@ class RequestsController < ApplicationController
           partial: "requests/priority_selector",
           locals: { request: @request }
         )
+      end
+      format.html { redirect_to @request }
+      format.json { render json: @request }
+    end
+  end
+
+  # PATCH /requests/:id/update_assignee
+  # Update the request's assignee (must be a project member)
+  def update_assignee
+    assignee_id = params[:assignee_id]
+
+    if assignee_id.present?
+      member = @request.project.members.find_by(id: assignee_id)
+      @request.update(assignee: member) if member
+    else
+      @request.update(assignee: nil)
+    end
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.replace(
+            "request_assignee_#{@request.id}",
+            partial: "requests/assignee_selector",
+            locals: { request: @request }
+          ),
+          turbo_stream.replace(
+            "request_#{@request.id}",
+            partial: "requests/request_row",
+            locals: { request: @request }
+          )
+        ]
       end
       format.html { redirect_to @request }
       format.json { render json: @request }

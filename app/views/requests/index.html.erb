@@ -11,55 +11,92 @@
   <% end %>
 </div>
 
-<% if @requests.empty? %>
-  <div class="text-center py-12 bg-slate-800 rounded-lg border border-slate-700">
-    <svg class="mx-auto h-12 w-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-    </svg>
-    <h3 class="mt-2 text-sm font-semibold text-slate-100">No requests</h3>
-    <p class="mt-1 text-sm text-slate-400">Get started by creating a new request.</p>
-    <div class="mt-6">
-      <%= link_to new_request_path, class: "inline-flex items-center gap-2 rounded-lg bg-[#00b4d8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0096b4]" do %>
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        New Request
+<turbo-frame id="requests_table" data-turbo-action="advance">
+  <% if @requests.empty? %>
+    <div class="text-center py-12 bg-slate-800 rounded-lg border border-slate-700">
+      <svg class="mx-auto h-12 w-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+      </svg>
+      <h3 class="mt-2 text-sm font-semibold text-slate-100">No requests</h3>
+      <% if @type_filters.any? || @stage_filters.any? %>
+        <p class="mt-1 text-sm text-slate-400">No requests match the current filters.</p>
+        <div class="mt-4">
+          <%= link_to url_for(request.query_parameters.except("type_filter", "stage_filter")),
+                class: "text-sm text-cyan-400 hover:text-cyan-300 transition-colors",
+                data: { turbo_frame: "requests_table" } do %>
+            Clear filters
+          <% end %>
+        </div>
+      <% else %>
+        <p class="mt-1 text-sm text-slate-400">Get started by creating a new request.</p>
+        <div class="mt-6">
+          <%= link_to new_request_path, class: "inline-flex items-center gap-2 rounded-lg bg-[#00b4d8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0096b4]", data: { turbo_frame: "_top" } do %>
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            New Request
+          <% end %>
+        </div>
       <% end %>
     </div>
-  </div>
-<% else %>
-  <div class="bg-slate-800 rounded-lg border border-slate-700 shadow-sm overflow-hidden">
-    <table class="min-w-full divide-y divide-slate-700">
-      <thead class="bg-slate-800/50">
-        <tr>
-          <th scope="col" class="py-3 pl-4 pr-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Request
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Type
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Date Requested
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Stage
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Agent Status
-          </th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-            Pending
-          </th>
-          <th scope="col" class="relative py-3 pl-3 pr-4">
-            <span class="sr-only">View</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-700/50 bg-slate-800">
-        <% @requests.each do |request| %>
-          <%= render "request_row", request: request %>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-<% end %>
+  <% else %>
+    <div class="bg-slate-800 rounded-lg border border-slate-700 shadow-sm overflow-hidden">
+      <table class="min-w-full divide-y divide-slate-700">
+        <thead class="bg-slate-800/50">
+          <tr>
+            <%# Request — sortable by request_number %>
+            <th scope="col" class="py-3 pl-4 pr-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <%= sort_link("request_number", "Request", @sort_column, @sort_direction) %>
+            </th>
+
+            <%# Type — sortable + filterable %>
+            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <div class="flex items-center">
+                <%= sort_link("request_type", "Type", @sort_column, @sort_direction) %>
+                <%= render "shared/column_filter_dropdown",
+                      param_name: "type_filter",
+                      options: [["New Feature", "new_feature"], ["Update", "update"], ["Bug Fix", "fix"], ["Chore", "chore"]],
+                      active: @type_filters %>
+              </div>
+            </th>
+
+            <%# Date Requested — sortable %>
+            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <%= sort_link("created_at", "Date Requested", @sort_column, @sort_direction) %>
+            </th>
+
+            <%# Stage — sortable + filterable %>
+            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <div class="flex items-center">
+                <%= sort_link("status", "Stage", @sort_column, @sort_direction) %>
+                <%= render "shared/column_filter_dropdown",
+                      param_name: "stage_filter",
+                      options: [["Planning", "planning"], ["Coding", "coding"], ["Review", "review"], ["Merged", "merged"], ["Closed", "closed"]],
+                      active: @stage_filters %>
+              </div>
+            </th>
+
+            <%# Assignee — sortable %>
+            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <%= sort_link("assignee", "Assignee", @sort_column, @sort_direction) %>
+            </th>
+
+            <%# Agent Status — static %>
+            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              Agent Status
+            </th>
+
+            <th scope="col" class="relative py-3 pl-3 pr-4">
+              <span class="sr-only">View</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-700/50 bg-slate-800">
+          <% @requests.each do |request| %>
+            <%= render "request_row", request: request %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</turbo-frame>

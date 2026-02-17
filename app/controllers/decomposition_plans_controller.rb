@@ -175,7 +175,7 @@ class DecompositionPlansController < ApplicationController
         format.turbo_stream do
           render turbo_stream: turbo_stream.action(:redirect, project_path(@project))
         end
-        format.html { redirect_to @project, notice: "Created #{creator.created_requests.count} requests in group '#{creator.request_group.name}'." }
+        format.html { redirect_to @project, notice: "Created #{creator.created_requests.count} requests." }
       end
     else
       respond_to do |format|
