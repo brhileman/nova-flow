@@ -75,7 +75,14 @@ Rails.application.routes.draw do
       get :poll, as: :intake_poll
     end
 
-    resources :requests, only: [ :index, :show, :new, :create ]
+    resources :requests, only: [ :index, :show, :new, :create ] do
+      member do
+        post :comment           # Send followup message to planning agent
+        get :poll               # Poll agent status, return Turbo Stream
+        patch :update_plan      # Auto-save plan content
+        post :send_to_asana     # Push shaped task to Asana on demand
+      end
+    end
   end
 
   # ========================================

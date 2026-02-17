@@ -4,7 +4,7 @@
 <div data-controller="asana-intake" data-asana-intake-project-id-value="<%= current_project.id %>" class="flex flex-col" style="height: calc(100vh - 8rem);">
 
   <%# Input form (shown initially) %>
-  <div data-asana-intake-target="inputForm" class="flex-1 flex flex-col max-w-3xl mx-auto w-full px-4">
+  <div data-asana-intake-target="inputForm" class="flex flex-col max-w-3xl mx-auto w-full px-4">
     <%# Header %>
     <div class="flex items-center justify-between mb-6 pt-2">
       <div>
@@ -16,19 +16,16 @@
       <% end %>
     </div>
 
-    <div class="flex-1 flex flex-col">
-      <label class="block text-sm font-medium text-slate-300 mb-2">Please describe your request</label>
-      <textarea data-asana-intake-target="input" rows="8"
-                class="flex-1 min-h-[200px] w-full rounded-xl bg-slate-800 border border-slate-600 text-white px-4 py-3 text-sm focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 resize-none"
-                placeholder="Be as specific as possible. The intake agent will help clarify details if needed."></textarea>
-      <p class="mt-2 text-xs text-slate-500">Be as specific as possible. The intake agent will help clarify details if needed.</p>
-    </div>
-
-    <div class="py-4">
-      <button data-asana-intake-target="submitButton" data-action="click->asana-intake#submit"
-              class="w-full rounded-xl bg-cyan-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 transition-colors cursor-pointer">
-        Submit Request
-      </button>
+    <div>
+      <%= render "shared/chat_input",
+        placeholder: "Be as specific as possible. The intake agent will help clarify details if needed.",
+        textarea_name: "original_input",
+        textarea_data: { asana_intake_target: "input" },
+        textarea_class: "h-48",
+        rows: 1,
+        send_type: "button",
+        send_data: { asana_intake_target: "submitButton", action: "click->asana-intake#submit" },
+        models: CursorApi::ModelsCache.available_models %>
     </div>
   </div>
 

@@ -1,0 +1,141 @@
+<%# Plan editor for Asana Intake review page
+  Supports: preview/edit toggle, auto-save, agent followups with polling
+  Uses the plan-editor Stimulus controller (same as main Nova Flow)
+%>
+<% generating = local_assigns.fetch(:generating, false) %>
+
+<% if generating %>
+  <%# ============ GENERATING STATE (agent is drafting updated plan) ============ %>
+  <div class="flex-1 flex flex-col h-full overflow-hidden"
+       data-controller="plan-editor"
+       data-plan-editor-poll-url-value="<%= poll_asana_intake_request_path(request) %>"
+       data-plan-editor-polling-active-value="true">
+
+    <%# Header row - same layout even during generation %>
+    <div class="flex-shrink-0 flex items-center justify-between mb-4">
+      <h1 class="text-lg font-bold text-white">Request Plan</h1>
+      <div class="flex items-center gap-3">
+        <div id="asana_status_area">
+          <%= render "asana_intake/requests/asana_status", request: request %>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center p-6">
+      <div class="max-w-md text-center">
+        <div class="relative mb-6">
+          <div class="h-16 w-16 mx-auto rounded-full border-4 border-slate-700"></div>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 h-16 w-16 rounded-full border-4 border-transparent border-t-cyan-500 animate-spin"></div>
+        </div>
+        <h2 class="text-xl font-semibold text-white mb-2">Agent drafting updated plan</h2>
+        <p class="text-slate-400" data-controller="loading-text">
+          <span data-loading-text-target="text">Analyzing your feedback...</span>
+        </p>
+        <p class="mt-4 text-sm text-slate-500">
+          The agent is revising the plan based on your input.
+        </p>
+      </div>
+    </div>
+  </div>
+
+<% else %>
+  <%# ============ NORMAL STATE (view/edit plan + follow-up input) ============ %>
+  <div class="flex-1 flex flex-col h-full overflow-hidden"
+       data-controller="plan-editor"
+       data-plan-editor-url-value="<%= update_plan_asana_intake_request_path(request) %>"
+       data-plan-editor-comment-url-value="<%= comment_asana_intake_request_path(request) %>"
+       data-plan-editor-poll-url-value="<%= poll_asana_intake_request_path(request) %>"
+       data-plan-editor-last-saved-value="<%= request.latest_plan&.content %>">
+
+    <%# Header row: Title (left) | Send to Asana + Preview/Edit (right) %>
+    <div class="flex-shrink-0 flex items-center justify-between mb-4">
+      <h1 class="text-lg font-bold text-white">Request Plan</h1>
+
+      <div class="flex items-center gap-3">
+        <%# Send to Asana button / status %>
+        <div id="asana_status_area">
+          <%= render "asana_intake/requests/asana_status", request: request %>
+        </div>
+
+        <%# Preview/Edit toggle - hidden once sent to Asana (locked to preview) %>
+        <% unless request.pushed_to_asana? %>
+          <span data-plan-editor-target="status" class="text-xs text-slate-400"></span>
+          <div class="flex bg-slate-800 rounded-md p-0.5">
+            <button type="button"
+                    data-plan-editor-target="previewBtn"
+                    data-action="click->plan-editor#showPreview"
+                    class="px-3 py-1 text-xs font-medium rounded transition-colors bg-slate-700 text-white">
+              Preview
+            </button>
+            <button type="button"
+                    data-plan-editor-target="editBtn"
+                    data-action="click->plan-editor#showEdit"
+                    class="px-3 py-1 text-xs font-medium rounded transition-colors text-slate-400 hover:text-white">
+              Edit
+            </button>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Plan content - scrollable area %>
+    <div class="flex-1 min-h-0 overflow-y-auto mb-4">
+      <%# Edit mode (textarea) - only available before sending to Asana %>
+      <% unless request.pushed_to_asana? %>
+        <div data-plan-editor-target="editMode" class="hidden h-full">
+          <textarea
+            data-plan-editor-target="textarea"
+            data-action="input->plan-editor#contentChanged"
+            class="w-full h-full min-h-[300px] p-4 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 text-sm font-mono resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+            placeholder="Plan content will appear here..."><%= request.latest_plan&.content %></textarea>
+        </div>
+      <% end %>
+
+      <%# Preview mode (rendered markdown) - shown by default, always shown when locked %>
+      <div data-plan-editor-target="previewMode" class="h-full">
+        <div data-plan-editor-target="previewContent"
+             class="prose prose-sm prose-invert max-w-none p-4 bg-slate-800 border border-slate-700 rounded-lg
+                    prose-headings:text-slate-100 prose-h1:text-xl prose-h1:font-bold prose-h1:border-b prose-h1:border-slate-700 prose-h1:pb-2 prose-h1:mb-4
+                    prose-h2:text-lg prose-h2:font-semibold prose-h2:border-b prose-h2:border-slate-700 prose-h2:pb-2 prose-h2:mt-6 prose-h2:mb-3
+                    prose-h3:text-base prose-h3:font-semibold prose-h3:mt-4 prose-h3:mb-2
+                    prose-p:text-slate-300 prose-p:my-2
+                    prose-strong:text-slate-100 prose-strong:font-semibold
+                    prose-code:text-cyan-400 prose-code:bg-slate-900 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:before:content-none prose-code:after:content-none
+                    prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-700
+                    prose-li:text-slate-300 prose-li:my-1
+                    prose-ul:my-2 prose-ol:my-2
+                    prose-hr:border-slate-700">
+          <% if request.latest_plan&.content.present? %>
+            <%= render_markdown(request.latest_plan.content) %>
+          <% else %>
+            <p class="text-slate-500 italic">No plan content yet.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <%# Agent followup input - fixed at bottom, hidden once sent to Asana %>
+    <% if request.planning_agent_id.present? && !request.pushed_to_asana? %>
+      <div class="flex-shrink-0 border-t border-slate-700 pt-4 pb-2">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-medium text-slate-300">Chat with agent to update plan</h3>
+        </div>
+
+        <%= render "shared/chat_input",
+          placeholder: "Ask the agent to modify the plan...",
+          textarea_data: {
+            controller: "auto-resize",
+            plan_editor_target: "followupInput",
+            action: "input->auto-resize#resize keydown.enter->plan-editor#sendFollowup"
+          },
+          send_type: "button",
+          send_data: {
+            plan_editor_target: "sendBtn",
+            action: "click->plan-editor#sendFollowup"
+          },
+          model_locked: true,
+          model_label: model_display_name(request.agent_model) %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

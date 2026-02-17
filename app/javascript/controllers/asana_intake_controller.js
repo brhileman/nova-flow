@@ -38,16 +38,24 @@ export default class extends Controller {
     }
 
     this.originalInput = input
+
+    // Read selected model from the model-selector hidden input (if present)
+    const modelInput = this.element.querySelector('input[name="model"]')
+    const model = modelInput ? modelInput.value : ""
+
     this.showProcessing()
 
     try {
+      const body = { original_input: input }
+      if (model) body.model = model
+
       const response = await fetch("/asana-intake/intake/start", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRF-Token": this.csrfToken
         },
-        body: JSON.stringify({ original_input: input })
+        body: JSON.stringify(body)
       })
 
       const data = await response.json()
@@ -87,13 +95,18 @@ export default class extends Controller {
       const data = await response.json()
 
       if (!data.success) {
+        this.removeThinkingIndicator()
         this.addMessage("system", `Error: ${data.error}`)
         return
       }
 
+      // Show thinking indicator while waiting for agent response
+      this.addThinkingIndicator()
+
       this.startPolling()
     } catch (error) {
       console.error("Send message error:", error)
+      this.removeThinkingIndicator()
       this.addMessage("system", "Failed to send message. Please try again.")
     }
   }
@@ -140,6 +153,7 @@ export default class extends Controller {
         this.stopPolling()
       } else if (data.status === "plan_ready") {
         this.stopPolling()
+        this.removeThinkingIndicator()
         this.createRequest(data.plan_content)
       }
     } catch (error) {
@@ -152,15 +166,20 @@ export default class extends Controller {
       const statusMessages = {
         processing: "Agent is analyzing your request...",
         needs_clarification: "Agent needs more information...",
-        plan_ready: "Plan is ready! Creating request..."
+        plan_ready: "Plan is ready! Preparing review..."
       }
       this.processingStatusTarget.textContent = statusMessages[status] || status
     }
   }
 
   updateMessages(messages) {
-    const existingCount = this.messagesTarget.children.length
+    const thinkingEl = document.getElementById("thinking-indicator")
+    const existingCount = this.messagesTarget.children.length - (thinkingEl ? 1 : 0)
     const newMessages = messages.slice(existingCount)
+
+    if (newMessages.length > 0) {
+      this.removeThinkingIndicator()
+    }
 
     newMessages.forEach(msg => {
       if (msg.type === "assistant_message") {
@@ -201,6 +220,7 @@ export default class extends Controller {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Accept": "application/json",
           "X-CSRF-Token": this.csrfToken
         },
         body: JSON.stringify({
@@ -244,6 +264,30 @@ export default class extends Controller {
       this.chatAreaTarget.classList.add("hidden")
     }
     this.inputFormTarget.classList.remove("hidden")
+  }
+
+  addThinkingIndicator() {
+    this.removeThinkingIndicator()
+    const div = document.createElement("div")
+    div.id = "thinking-indicator"
+    div.className = "flex justify-start"
+    div.innerHTML = `
+      <div class="max-w-[80%] rounded-2xl rounded-bl-md bg-slate-700 px-4 py-2.5 text-sm text-slate-400 flex items-center gap-2">
+        <span class="flex gap-1">
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+        </span>
+        Thinking...
+      </div>
+    `
+    this.messagesTarget.appendChild(div)
+    this.scrollToBottom()
+  }
+
+  removeThinkingIndicator() {
+    const indicator = document.getElementById("thinking-indicator")
+    if (indicator) indicator.remove()
   }
 
   scrollToBottom() {

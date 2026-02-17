@@ -25,14 +25,13 @@ class NovaCli < Thor
       name: name,
       repo_url: repo_url,
       default_branch: options[:branch],
-      context_docs: context
+      context_docs: context,
+      environment_configured: true
     )
     puts "Created project: #{project.name} (ID: #{project.id})"
     puts "  Repo: #{project.repo_url}"
     puts "  Branch: #{project.default_branch}"
-    puts ""
-    puts "⚠ Next: Configure Cloud Agent environment in the repo, then run:"
-    puts "  nova project_configure #{project.id}"
+    puts "  ✓ Configured for Cloud Agents"
   end
 
   desc "project_list", "List all projects"

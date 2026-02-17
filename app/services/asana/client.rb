@@ -26,17 +26,24 @@ module Asana
     # Create a task in an Asana project
     # @param project_gid [String] The Asana project GID
     # @param name [String] Task name/title
-    # @param notes [String] Task description (supports rich text / markdown-like formatting)
+    # @param notes [String] Plain text description (ignored if html_notes provided)
+    # @param html_notes [String] Rich HTML description (Asana subset: body, h1-h3, strong, em, ul/ol/li, a, br, hr, code)
     # @param custom_fields [Hash] Optional custom field GID => value mappings
     # @return [Hash] Created task data including "gid" and "permalink_url"
-    def create_task(project_gid:, name:, notes: "", custom_fields: {})
+    def create_task(project_gid:, name:, notes: "", html_notes: nil, custom_fields: {})
       body = {
         data: {
           name: name,
-          notes: notes,
           projects: [ project_gid ]
         }
       }
+
+      # Prefer html_notes for rich formatting; fall back to plain text notes
+      if html_notes.present?
+        body[:data][:html_notes] = html_notes
+      else
+        body[:data][:notes] = notes
+      end
 
       if custom_fields.any?
         body[:data][:custom_fields] = custom_fields

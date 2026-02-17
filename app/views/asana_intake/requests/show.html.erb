@@ -4,81 +4,9 @@
   { label: @request.numbered_title }
 ] %>
 
-<div class="max-w-4xl">
-  <%# Header with title and Asana status %>
-  <div class="flex items-start justify-between mb-6">
-    <div>
-      <h1 class="text-xl font-semibold text-white"><%= @request.display_title %></h1>
-      <p class="mt-1 text-sm text-slate-400">
-        REQ-<%= @request.request_number %> &middot;
-        <%= @request.request_type&.humanize || "Unclassified" %> &middot;
-        Created <%= time_ago_in_words(@request.created_at) %> ago
-        <% if @request.estimate_days.present? %>
-          &middot; Est. <%= @request.estimate_days %> dev days
-        <% end %>
-      </p>
-    </div>
-
-    <% if @request.pushed_to_asana? && (safe_asana_url = safe_external_url(@request.asana_url)) %>
-      <%= link_to safe_asana_url, target: "_blank", rel: "noopener", class: "inline-flex items-center gap-1.5 rounded-lg bg-emerald-900/50 border border-emerald-700 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-900/80 transition-colors" do %>
-        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z" clip-rule="evenodd" /><path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clip-rule="evenodd" /></svg>
-        View in Asana
-      <% end %>
-    <% else %>
-      <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-700 px-3 py-2 text-sm font-medium text-slate-400">
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-        Not pushed to Asana
-      </span>
-    <% end %>
-  </div>
-
-  <%# User Story card %>
-  <% if @request.user_story_persona.present? %>
-    <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mb-4">
-      <h3 class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">User Story</h3>
-      <div class="space-y-1">
-        <p class="text-sm text-white"><span class="text-slate-400">As a</span> <%= @request.user_story_persona %></p>
-        <% if @request.user_story_action.present? %>
-          <p class="text-sm text-white"><span class="text-slate-400">I want</span> <%= @request.user_story_action %></p>
-        <% end %>
-        <% if @request.user_story_outcome.present? %>
-          <p class="text-sm text-white"><span class="text-slate-400">So that</span> <%= @request.user_story_outcome %></p>
-        <% end %>
-      </div>
-    </div>
-  <% end %>
-
-  <%# Summary card (for fix/chore) %>
-  <% if @request.summary.present? %>
-    <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mb-4">
-      <h3 class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">Summary</h3>
-      <p class="text-sm text-slate-200"><%= @request.summary %></p>
-    </div>
-  <% end %>
-
-  <%# Full shaped plan content %>
-  <% plan = @request.latest_plan %>
-  <% if plan&.content.present? %>
-    <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mb-4">
-      <h3 class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Shaped Task Details</h3>
-      <div class="prose prose-invert prose-sm max-w-none">
-        <%= render_markdown(plan.content) %>
-      </div>
-    </div>
-  <% end %>
-
-  <%# Original request %>
-  <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mb-6">
-    <h3 class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">Original Request</h3>
-    <p class="text-sm text-slate-200"><%= @request.original_input %></p>
-  </div>
-
-  <%# Action buttons %>
-  <div class="flex items-center gap-4">
-    <%= link_to new_asana_intake_request_path, class: "inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 transition-colors" do %>
-      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-      Create Another
-    <% end %>
-    <%= link_to "Back to Project", asana_intake_project_path(@request.project), class: "text-sm text-slate-400 hover:text-white transition-colors" %>
+<div class="flex flex-col" style="height: calc(100vh - 8rem);">
+  <%# ============ MAIN CONTENT: Plan Editor ============ %>
+  <div class="flex-1 min-h-0 flex flex-col" id="asana_intake_plan_editor">
+    <%= render "asana_intake/requests/plan_editor", request: @request, generating: @generating %>
   </div>
 </div>

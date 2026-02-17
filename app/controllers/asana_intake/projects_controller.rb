@@ -12,6 +12,7 @@ module AsanaIntake
     def create
       @project = Project.new(project_params)
       @project.tool = :asana_intake
+      @project.environment_configured = true
 
       if @project.save
         @project.add_member(current_user)

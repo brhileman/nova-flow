@@ -3,6 +3,7 @@
 module AsanaIntake
   class RequestsController < ApplicationController
     before_action :require_project, only: [ :index, :new, :create ]
+    before_action :set_request, only: [ :show, :comment, :poll, :update_plan, :send_to_asana ]
 
     # GET /asana-intake/requests
     def index
@@ -19,7 +20,7 @@ module AsanaIntake
 
     # GET /asana-intake/requests/:id
     def show
-      @request = Request.find(params[:id])
+      @generating = false
     end
 
     # GET /asana-intake/requests/new
@@ -54,11 +55,9 @@ module AsanaIntake
             @request.update!(extracted)
           end
 
-          # Push to Asana if project is configured
-          push_to_asana(@request, params[:plan_content]) if current_project.asana_configured?
-
+          # Do NOT auto-push to Asana — user reviews and sends manually
           respond_to do |format|
-            format.html { redirect_to asana_intake_request_path(@request), notice: "Request shaped successfully." }
+            format.html { redirect_to asana_intake_request_path(@request), notice: "Request shaped successfully. Review the plan and send to Asana when ready." }
             format.json { render json: { success: true, redirect_url: asana_intake_request_path(@request) } }
           end
         else
@@ -82,11 +81,157 @@ module AsanaIntake
       end
     end
 
+    # POST /asana-intake/requests/:id/comment
+    # Send a followup message to the planning agent to refine the plan
+    def comment
+      message = params[:message]
+
+      if message.blank?
+        respond_to do |format|
+          format.turbo_stream { head :unprocessable_entity }
+          format.html { redirect_to asana_intake_request_path(@request), alert: "Message cannot be blank." }
+        end
+        return
+      end
+
+      # Send followup to the planning agent
+      @followup_sent = false
+      if @request.planning_agent_id.present?
+        begin
+          agent = Agents::PlanRefinementAgent.new(@request)
+          agent.followup(message)
+          @followup_sent = true
+        rescue StandardError => e
+          Rails.logger.error "[Asana Intake] Failed to send followup to planning agent: #{e.message}"
+        end
+      end
+
+      respond_to do |format|
+        format.turbo_stream do
+          streams = []
+          if @followup_sent
+            streams << turbo_stream.update(
+              "asana_intake_plan_editor",
+              partial: "asana_intake/requests/plan_editor",
+              locals: { request: @request, generating: true }
+            )
+          end
+          render turbo_stream: streams
+        end
+        format.html { redirect_to asana_intake_request_path(@request) }
+      end
+    end
+
+    # GET /asana-intake/requests/:id/poll
+    # Poll for planning agent status updates
+    def poll
+      @planning_agent_finished = false
+
+      if @request.planning_agent_id.present?
+        check_planning_agent_status
+      end
+
+      respond_to do |format|
+        format.turbo_stream do
+          streams = []
+          if @planning_agent_finished
+            streams << turbo_stream.update(
+              "asana_intake_plan_editor",
+              partial: "asana_intake/requests/plan_editor",
+              locals: { request: @request.reload, generating: false }
+            )
+          end
+          render turbo_stream: streams
+        end
+        format.html { redirect_to asana_intake_request_path(@request) }
+      end
+    end
+
+    # PATCH /asana-intake/requests/:id/update_plan
+    # Auto-save endpoint for plan content
+    def update_plan
+      plan_content = params[:plan_content]
+
+      if plan_content.blank?
+        head :unprocessable_entity
+        return
+      end
+
+      plan = @request.latest_plan || @request.plans.build(created_by: current_user)
+
+      if plan.new_record?
+        plan.content = plan_content
+        plan.save!
+      else
+        plan.update!(content: plan_content)
+      end
+
+      # Re-extract structured data from the updated plan
+      extracted = PlanExtractor.new(plan_content).extract
+      @request.update!(extracted)
+
+      render json: { success: true, saved_at: Time.current.iso8601 }
+    rescue ActiveRecord::RecordInvalid => e
+      render json: { success: false, error: e.message }, status: :unprocessable_entity
+    end
+
+    # POST /asana-intake/requests/:id/send_to_asana
+    # Push the shaped task to Asana on demand
+    def send_to_asana
+      project = @request.project
+
+      unless project.asana_configured?
+        respond_to do |format|
+          format.turbo_stream do
+            render turbo_stream: turbo_stream.update(
+              "asana_status_area",
+              html: '<div class="rounded-lg bg-amber-900/30 border border-amber-700/50 px-4 py-3 text-sm text-amber-300">Asana is not configured for this project. Please configure Asana settings first.</div>'.html_safe
+            )
+          end
+          format.html { redirect_to asana_intake_request_path(@request), alert: "Asana is not configured for this project." }
+        end
+        return
+      end
+
+      begin
+        push_to_asana(@request, @request.latest_plan&.content)
+
+        respond_to do |format|
+          format.turbo_stream do
+            render turbo_stream: turbo_stream.update(
+              "asana_status_area",
+              partial: "asana_intake/requests/asana_status",
+              locals: { request: @request.reload }
+            )
+          end
+          format.html { redirect_to asana_intake_request_path(@request), notice: "Task pushed to Asana successfully!" }
+        end
+      rescue StandardError => e
+        Rails.logger.error "[Asana Intake] Failed to push to Asana: #{e.class} - #{e.message}"
+        respond_to do |format|
+          format.turbo_stream do
+            render turbo_stream: turbo_stream.update(
+              "asana_status_area",
+              html: '<div class="rounded-lg bg-red-900/30 border border-red-700/50 px-4 py-3 text-sm text-red-300">Failed to push to Asana. Please try again.</div>'.html_safe
+            )
+          end
+          format.html { redirect_to asana_intake_request_path(@request), alert: "Failed to push to Asana. Please try again." }
+        end
+      end
+    end
+
     private
+
+    def set_request
+      @request = Request.find(params[:id])
+    end
 
     def require_project
       unless current_project
-        redirect_to asana_intake_root_path, alert: "No project found. Please select a project first."
+        respond_to do |format|
+          format.html { redirect_to asana_intake_root_path, alert: "No project found. Please select a project first." }
+          format.json { render json: { success: false, errors: [ "No project found. Please select a project first." ] }, status: :unprocessable_entity }
+        end
       end
     end
 
@@ -96,7 +241,7 @@ module AsanaIntake
 
     def push_to_asana(request, plan_content)
       result = ::Asana::TaskCreator.new(
-        project: current_project,
+        project: request.project,
         request: request,
         plan_content: plan_content || request.latest_plan&.content
       ).create_task
@@ -107,9 +252,66 @@ module AsanaIntake
       )
 
       Rails.logger.info "[Asana Intake] Pushed request #{request.id} to Asana: #{result[:url]}"
-    rescue ::Asana::Client::Error => e
-      Rails.logger.error "[Asana Intake] Failed to push to Asana: #{e.message}"
-      # Don't fail the request creation — save locally even if Asana push fails
+    end
+
+    def check_planning_agent_status
+      return unless @request.planning_agent_id
+
+      client = CursorApi::Client.new
+      agent_status = client.get_agent(@request.planning_agent_id)
+      status_str = agent_status["status"]&.to_s&.upcase
+
+      if status_str == "FINISHED"
+        conv = client.get_conversation(@request.planning_agent_id)
+        messages = conv["messages"] || []
+
+        # If the last message is from the user (a followup we just sent),
+        # the agent hasn't responded yet — keep polling
+        last_message = messages.last
+        return if last_message && last_message["type"] == "user_message"
+
+        last_agent_msg = messages.reverse.find { |m| m["type"] == "assistant_message" }
+
+        if last_agent_msg
+          updated_plan = extract_plan_from_agent_response(last_agent_msg["text"])
+
+          if updated_plan.present?
+            plan = @request.latest_plan || @request.plans.build(created_by: @request.created_by)
+            plan.content = updated_plan
+            plan.save!
+
+            # Re-extract structured data from the updated plan
+            extracted = PlanExtractor.new(updated_plan).extract
+            @request.update!(extracted)
+
+            Rails.logger.info "[Asana Intake] Updated plan for request #{@request.id} from planning agent"
+          end
+        end
+
+        @planning_agent_finished = true
+      end
+    rescue CursorApi::Client::Error => e
+      Rails.logger.error "[Asana Intake] Failed to check planning agent status: #{e.message}"
+    rescue StandardError => e
+      Rails.logger.error "[Asana Intake] Error processing planning agent response: #{e.message}"
+    end
+
+    def extract_plan_from_agent_response(content)
+      return nil unless content.present?
+
+      if (start = content.index("## Request Details"))
+        return content[start..].gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+      end
+
+      if (match = content.match(/^(##\s+(?:Updated\s+)?Plan\b.*)/mi))
+        return match[1].gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+      end
+
+      if content.match?(/^##\s+/m)
+        return content.gsub(/---\s*STATUS:\s*\w+\s*$/i, "").strip
+      end
+
+      nil
     end
   end
 end
