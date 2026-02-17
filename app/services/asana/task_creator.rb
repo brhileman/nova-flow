@@ -3,8 +3,13 @@
 module Asana
   # Maps a shaped task (from PlanExtractor output) to an Asana task.
   #
-  # The task name comes from the extracted title.
-  # The task description is sent as html_notes for rich formatting in Asana.
+  # The task description uses html_notes for rich formatting, with automatic
+  # fallback to plain text notes if Asana rejects the XML.
+  #
+  # Asana html_notes only supports a strict subset of tags (no <br>, no <h3>,
+  # no <p>). Line breaks are \n characters. See:
+  # https://developers.asana.com/docs/rich-text
+  #
   # Custom fields (like LPL Status) are auto-detected and set.
   #
   # Usage:
@@ -28,20 +33,31 @@ module Asana
       @plan_content = plan_content
     end
 
-    # Create an Asana task from the shaped request
+    # Create an Asana task from the shaped request.
+    # Tries html_notes for rich formatting; falls back to plain text if rejected.
     # @return [Hash] { gid: String, url: String }
     def create_task
       client = Client.new(access_token: @project.asana_access_token)
-
-      # Auto-detect and set custom fields (e.g. LPL Status)
       custom_fields = detect_custom_fields(client)
 
-      task_data = client.create_task(
-        project_gid: @project.asana_project_gid,
-        name: task_name,
-        html_notes: task_html_notes,
-        custom_fields: custom_fields
-      )
+      task_data = begin
+        client.create_task(
+          project_gid: @project.asana_project_gid,
+          name: task_name,
+          html_notes: task_html_notes,
+          custom_fields: custom_fields
+        )
+      rescue Client::Error => e
+        raise unless e.message.include?("XML is invalid")
+
+        Rails.logger.warn "[Asana] html_notes rejected, falling back to plain text: #{e.message}"
+        client.create_task(
+          project_gid: @project.asana_project_gid,
+          name: task_name,
+          notes: task_plain_notes,
+          custom_fields: custom_fields
+        )
+      end
 
       {
         gid: task_data["gid"],
@@ -51,7 +67,6 @@ module Asana
 
     private
 
-    # Build the task name from the extracted title or original input
     def task_name
       title = @request.generated_title.presence || @request.original_input.truncate(100)
 
@@ -66,155 +81,109 @@ module Asana
       "#{type_prefix}#{title}"
     end
 
-    # Build Asana-compatible HTML notes for rich formatting.
-    # Asana html_notes supports: body, h1-h3, strong, em, u, s, ul, ol, li, a, br, hr, code
+    # ── Rich HTML notes ──────────────────────────────────────────────────
+    #
+    # Builds a full markdown document from the request fields, then converts
+    # it to Asana-compatible XML via MarkdownToHtml (Redcarpet with a custom
+    # renderer that only emits Asana-supported tags).
     def task_html_notes
+      MarkdownToHtml.convert(task_markdown)
+    end
+
+    # Assemble the full task description as markdown. MarkdownToHtml will
+    # handle conversion to Asana-safe XML.
+    def task_markdown
       sections = []
 
-      # User story section
       if @request.user_story_persona.present?
-        sections << "<h2>User Story</h2>"
-        sections << "<strong>As a</strong> #{esc @request.user_story_persona}<br />"
-        sections << "<strong>I want</strong> #{esc @request.user_story_action}<br />" if @request.user_story_action.present?
-        sections << "<strong>So that</strong> #{esc @request.user_story_outcome}" if @request.user_story_outcome.present?
-        sections << "<br />"
+        sections << "## User Story"
+        sections << "**As a** #{@request.user_story_persona}"
+        sections << "**I want** #{@request.user_story_action}" if @request.user_story_action.present?
+        sections << "**So that** #{@request.user_story_outcome}" if @request.user_story_outcome.present?
+        sections << ""
       end
 
-      # Summary for fix/chore requests
       if @request.summary.present?
-        sections << "<h2>Summary</h2>"
-        sections << "#{esc @request.summary}"
-        sections << "<br />"
+        sections << "## Summary"
+        sections << @request.summary
+        sections << ""
       end
 
-      # Metadata
       metadata = []
-      metadata << "<strong>Type:</strong> #{esc @request.request_type&.humanize}" if @request.request_type.present?
-      metadata << "<strong>Estimate:</strong> #{esc @request.estimate_days.to_s} dev days" if @request.estimate_days.present?
-      metadata << "<strong>Nova Request:</strong> REQ-#{@request.request_number}" if @request.request_number.present?
+      metadata << "**Type:** #{@request.request_type&.humanize}" if @request.request_type.present?
+      metadata << "**Estimate:** #{@request.estimate_days} dev days" if @request.estimate_days.present?
+      if @request.respond_to?(:request_number) && @request.request_number.present?
+        metadata << "**Nova Request:** REQ-#{@request.request_number}"
+      end
 
       if metadata.any?
-        sections << "<h2>Metadata</h2>"
-        sections << metadata.join("<br />")
-        sections << "<br />"
+        sections << "## Details"
+        sections += metadata
+        sections << ""
       end
 
-      # Full shaped plan (convert markdown to Asana HTML)
       if @plan_content.present?
-        sections << "<hr />"
-        sections << "<h1>Shaped Task Details</h1>"
-        sections << markdown_to_asana_html(@plan_content)
+        sections << "---"
+        sections << "# Shaped Task Details"
+        sections << ""
+        sections << @plan_content
       end
 
-      # Original request
-      sections << "<hr />"
-      sections << "<h2>Original Request</h2>"
-      sections << esc(@request.original_input)
+      sections << ""
+      sections << "---"
+      sections << "## Original Request"
+      sections << @request.original_input
 
-      "<body>#{sections.join("\n")}</body>"
+      sections.join("\n")
     end
 
-    # Convert markdown to Asana-compatible HTML subset.
-    # Handles: headers, bold, italic, lists, horizontal rules, code, line breaks.
-    # Strips unsupported elements (images, tables, etc.)
-    def markdown_to_asana_html(text)
-      return "" if text.blank?
+    # ── Plain text fallback ──────────────────────────────────────────────
 
-      lines = text.lines.map(&:rstrip)
-      html_parts = []
-      in_list = false
-      list_type = nil
+    def task_plain_notes
+      sections = []
 
-      lines.each do |line|
-        # Horizontal rule
-        if line.match?(/\A\s*---+\s*\z/) || line.match?(/\A\s*\*\*\*+\s*\z/)
-          html_parts << close_list(in_list, list_type)
-          in_list = false
-          html_parts << "<hr />"
-          next
-        end
-
-        # Headers
-        if (m = line.match(/\A(\#{1,3})\s+(.+)/))
-          html_parts << close_list(in_list, list_type)
-          in_list = false
-          level = m[1].length
-          html_parts << "<h#{level}>#{inline_format(m[2])}</h#{level}>"
-          next
-        end
-
-        # Unordered list items (- or *)
-        if (m = line.match(/\A\s*[-*]\s+(.+)/))
-          unless in_list && list_type == :ul
-            html_parts << close_list(in_list, list_type)
-            html_parts << "<ul>"
-            in_list = true
-            list_type = :ul
-          end
-          html_parts << "<li>#{inline_format(m[1])}</li>"
-          next
-        end
-
-        # Ordered list items
-        if (m = line.match(/\A\s*\d+\.\s+(.+)/))
-          unless in_list && list_type == :ol
-            html_parts << close_list(in_list, list_type)
-            html_parts << "<ol>"
-            in_list = true
-            list_type = :ol
-          end
-          html_parts << "<li>#{inline_format(m[1])}</li>"
-          next
-        end
-
-        # Close any open list
-        if in_list
-          html_parts << close_list(in_list, list_type)
-          in_list = false
-          list_type = nil
-        end
-
-        # Empty lines become line breaks
-        if line.strip.empty?
-          html_parts << "<br />"
-          next
-        end
-
-        # Regular text with inline formatting
-        html_parts << "#{inline_format(line)}<br />"
+      if @request.user_story_persona.present?
+        sections << "USER STORY"
+        sections << "As a #{@request.user_story_persona}"
+        sections << "I want #{@request.user_story_action}" if @request.user_story_action.present?
+        sections << "So that #{@request.user_story_outcome}" if @request.user_story_outcome.present?
+        sections << ""
       end
 
-      # Close any remaining open list
-      html_parts << close_list(in_list, list_type) if in_list
+      if @request.summary.present?
+        sections << "SUMMARY"
+        sections << @request.summary
+        sections << ""
+      end
 
-      html_parts.compact.join("\n")
-    end
+      metadata = []
+      metadata << "Type: #{@request.request_type&.humanize}" if @request.request_type.present?
+      metadata << "Estimate: #{@request.estimate_days} dev days" if @request.estimate_days.present?
+      if @request.respond_to?(:request_number) && @request.request_number.present?
+        metadata << "Nova Request: REQ-#{@request.request_number}"
+      end
 
-    # Apply inline markdown formatting (bold, italic, code, links)
-    def inline_format(text)
-      result = esc(text)
-      # Bold: **text** or __text__
-      result = result.gsub(/\*\*(.+?)\*\*/, '<strong>\1</strong>')
-      result = result.gsub(/__(.+?)__/, '<strong>\1</strong>')
-      # Italic: *text* or _text_ (but not inside words)
-      result = result.gsub(/(?<!\w)\*([^*]+?)\*(?!\w)/, '<em>\1</em>')
-      result = result.gsub(/(?<!\w)_([^_]+?)_(?!\w)/, '<em>\1</em>')
-      # Inline code: `text`
-      result = result.gsub(/`([^`]+?)`/, '<code>\1</code>')
-      # Links: [text](url)
-      result = result.gsub(/\[([^\]]+?)\]\(([^)]+?)\)/, '<a href="\2">\1</a>')
-      result
-    end
+      if metadata.any?
+        sections << "DETAILS"
+        sections += metadata
+        sections << ""
+      end
 
-    def close_list(in_list, list_type)
-      return nil unless in_list
-      list_type == :ol ? "</ol>" : "</ul>"
-    end
+      if @plan_content.present?
+        sections << "#{"─" * 40}"
+        sections << "SHAPED TASK DETAILS"
+        sections << "#{"─" * 40}"
+        sections << ""
+        sections << @plan_content
+      end
 
-    # HTML-escape text for safe insertion
-    def esc(text)
-      return "" if text.nil?
-      ERB::Util.html_escape(text)
+      sections << ""
+      sections << "#{"─" * 40}"
+      sections << "ORIGINAL REQUEST"
+      sections << "#{"─" * 40}"
+      sections << @request.original_input
+
+      sections.join("\n")
     end
 
     # Look up the project's custom fields and auto-map known fields.

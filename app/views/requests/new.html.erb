@@ -27,7 +27,7 @@
         <%= render "shared/chat_input",
           placeholder: "Example: Add a dark mode toggle to the settings page that saves the user's preference...",
           textarea_name: "original_input",
-          textarea_data: { intake_target: "input" },
+          textarea_data: { intake_target: "input", action: "keydown.enter->intake#handleKeydown" },
           textarea_class: "h-48",
           rows: 1,
           send_type: "button",

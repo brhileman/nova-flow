@@ -28,6 +28,13 @@ export default class extends Controller {
     this.stopPolling()
   }
 
+  // Called on Enter keydown in the initial textarea - submits the form (Shift+Enter inserts newline)
+  handleKeydown(event) {
+    if (event.shiftKey) return
+    event.preventDefault()
+    this.submit(event)
+  }
+
   async submit(event) {
     event.preventDefault()
 

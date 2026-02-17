@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_17_030110) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -129,6 +129,67 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
     t.index ["design_guidance_id"], name: "index_figma_links_on_design_guidance_id"
   end
 
+  create_table "public.intake_plans", force: :cascade do |t|
+    t.text "content"
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.bigint "intake_request_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "version", default: 1
+    t.index ["created_by_id"], name: "index_intake_plans_on_created_by_id"
+    t.index ["intake_request_id"], name: "index_intake_plans_on_intake_request_id"
+  end
+
+  create_table "public.intake_project_memberships", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "intake_project_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["intake_project_id", "user_id"], name: "idx_on_intake_project_id_user_id_ec0017d764", unique: true
+    t.index ["intake_project_id"], name: "index_intake_project_memberships_on_intake_project_id"
+    t.index ["user_id"], name: "index_intake_project_memberships_on_user_id"
+  end
+
+  create_table "public.intake_projects", force: :cascade do |t|
+    t.string "asana_project_gid"
+    t.string "asana_workspace_gid"
+    t.text "context_docs"
+    t.datetime "created_at", null: false
+    t.string "default_branch", default: "main"
+    t.boolean "environment_configured", default: false
+    t.string "name", null: false
+    t.string "repo_url"
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "public.intake_requests", force: :cascade do |t|
+    t.integer "agent_message_count_at_followup"
+    t.string "agent_model"
+    t.string "asana_task_gid"
+    t.string "asana_task_url"
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.text "dependencies"
+    t.decimal "estimate_days"
+    t.string "generated_title"
+    t.bigint "intake_project_id", null: false
+    t.text "original_input", null: false
+    t.string "planning_agent_id"
+    t.integer "priority"
+    t.integer "request_type", default: 0
+    t.boolean "requires_design_input", default: false
+    t.string "status", default: "plan_ready"
+    t.text "summary"
+    t.datetime "updated_at", null: false
+    t.text "user_story_action"
+    t.text "user_story_outcome"
+    t.string "user_story_persona"
+    t.index ["created_by_id"], name: "index_intake_requests_on_created_by_id"
+    t.index ["intake_project_id"], name: "index_intake_requests_on_intake_project_id"
+    t.index ["planning_agent_id"], name: "index_intake_requests_on_planning_agent_id"
+    t.index ["status"], name: "index_intake_requests_on_status"
+  end
+
   create_table "public.plans", force: :cascade do |t|
     t.text "content"
     t.datetime "created_at", null: false
@@ -151,17 +212,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
   end
 
   create_table "public.projects", force: :cascade do |t|
-    t.string "asana_project_gid"
-    t.string "asana_workspace_gid"
     t.text "context_docs"
     t.datetime "created_at", null: false
     t.string "default_branch", default: "main"
     t.boolean "environment_configured", default: false
     t.string "name", null: false
     t.string "repo_url", null: false
-    t.integer "tool", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.index ["tool"], name: "index_projects_on_tool"
   end
 
   create_table "public.request_groups", force: :cascade do |t|
@@ -181,8 +238,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
   create_table "public.requests", force: :cascade do |t|
     t.integer "agent_message_count_at_followup"
     t.string "agent_model"
-    t.string "asana_task_gid"
-    t.string "asana_task_url"
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.text "dependencies"
@@ -199,7 +254,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
     t.integer "request_number"
     t.integer "request_type", default: 0
     t.boolean "requires_design_input", default: false
-    t.integer "source", default: 0, null: false
     t.string "status", default: "plan_ready"
     t.text "summary"
     t.datetime "updated_at", null: false
@@ -212,7 +266,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
     t.index ["project_id"], name: "index_requests_on_project_id"
     t.index ["request_group_id"], name: "index_requests_on_request_group_id"
     t.index ["request_type"], name: "index_requests_on_request_type"
-    t.index ["source"], name: "index_requests_on_source"
     t.index ["status"], name: "index_requests_on_status"
   end
 
@@ -376,6 +429,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_221614) do
   add_foreign_key "public.design_guidances", "public.users"
   add_foreign_key "public.executions", "public.requests"
   add_foreign_key "public.figma_links", "public.design_guidances"
+  add_foreign_key "public.intake_plans", "public.intake_requests"
+  add_foreign_key "public.intake_plans", "public.users", column: "created_by_id"
+  add_foreign_key "public.intake_project_memberships", "public.intake_projects"
+  add_foreign_key "public.intake_project_memberships", "public.users"
+  add_foreign_key "public.intake_requests", "public.intake_projects"
+  add_foreign_key "public.intake_requests", "public.users", column: "created_by_id"
   add_foreign_key "public.plans", "public.requests"
   add_foreign_key "public.plans", "public.users", column: "created_by_id"
   add_foreign_key "public.project_memberships", "public.projects"

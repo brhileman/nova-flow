@@ -29,15 +29,21 @@ export default class extends Controller {
         }
       })
 
+      const html = await response.text()
+
       if (response.ok) {
-        const html = await response.text()
         Turbo.renderStreamMessage(html)
+        // Log if the response contains an error message (server caught an exception)
+        if (html.includes("Failed to push to Asana")) {
+          console.error("[AsanaSend] Server error — check the Asana status area for details. Response:", html)
+        }
       } else {
+        console.error(`[AsanaSend] HTTP ${response.status}:`, html)
         this.resetButton()
         alert("Failed to send to Asana. Please try again.")
       }
     } catch (error) {
-      console.error("[AsanaSend] Error:", error)
+      console.error("[AsanaSend] Network error:", error)
       this.resetButton()
       alert("Failed to send to Asana. Please try again.")
     }

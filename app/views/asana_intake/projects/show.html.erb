@@ -106,7 +106,7 @@
 
     <%# Current members %>
     <div class="space-y-2 mb-4">
-      <% @project.project_memberships.includes(:user).each do |membership| %>
+      <% @project.intake_project_memberships.includes(:user).each do |membership| %>
         <div class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-900/50">
           <div class="flex items-center gap-3">
             <% if membership.user.avatar_url.present? %>

@@ -37,7 +37,7 @@ module AsanaIntake
 
     # DELETE /asana-intake/projects/:project_id/memberships/:id
     def destroy
-      membership = @project.project_memberships.find(params[:id])
+      membership = @project.intake_project_memberships.find(params[:id])
 
       if membership.user == current_user
         redirect_to asana_intake_project_path(@project), alert: "You can't remove yourself from the project."
@@ -52,7 +52,7 @@ module AsanaIntake
     private
 
     def set_project
-      @project = Project.find(params[:project_id])
+      @project = IntakeProject.find(params[:project_id])
     end
   end
 end

@@ -1,0 +1,38 @@
+---
+description: Deployment guardrails - prevents direct Heroku pushes, enforces GitHub-based deploy flow
+alwaysApply: true
+---
+
+# Deployment Guardrails
+
+## Golden Rule
+
+**NEVER deploy directly to Heroku.** Deployments happen automatically when code is pushed to `main` on GitHub. Heroku auto-deploy is linked to the GitHub repo.
+
+## Prohibited Commands
+
+Do NOT run any of the following:
+
+- `git push heroku` (any variant)
+- `heroku git:remote` (no need to add Heroku as a git remote)
+- `heroku container:push` / `heroku container:release`
+- Any command that pushes code directly to Heroku
+
+## Correct Deploy Flow
+
+1. Commit changes locally
+2. `git push origin main` (push to GitHub)
+3. Heroku auto-deploys from GitHub — no manual step needed
+4. Monitor deploy via `heroku releases` or `heroku logs --app nova-flow` if needed
+
+## Heroku CLI — Allowed Uses
+
+The Heroku CLI is fine for **read and config operations**:
+
+- `heroku logs` — view logs
+- `heroku config:set` — set environment variables
+- `heroku run` — one-off commands (e.g., `heroku run rails console`)
+- `heroku ps` — check dyno status
+- `heroku releases` — check release history
+- `heroku pg:*` — database operations
+- `heroku maintenance:on/off` — maintenance mode

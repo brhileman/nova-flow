@@ -18,9 +18,6 @@ class Request < ApplicationRecord
   # Priority level: high, medium, low
   enum :priority, { high: 0, medium: 1, low: 2 }, prefix: true
 
-  # Source: which tool created this request
-  enum :source, { nova_flow: 0, asana_intake: 1 }, prefix: true
-
   validates :original_input, presence: true
   validates :request_number, uniqueness: { scope: :project_id }, allow_nil: true
 
@@ -149,15 +146,6 @@ class Request < ApplicationRecord
   # Get the latest plan
   def latest_plan
     plans.order(version: :desc).first
-  end
-
-  # Asana integration helpers
-  def pushed_to_asana?
-    asana_task_gid.present?
-  end
-
-  def asana_url
-    asana_task_url.presence || (asana_task_gid.present? ? "https://app.asana.com/0/0/#{asana_task_gid}" : nil)
   end
 
   private

@@ -5,13 +5,12 @@ module AsanaIntake
     before_action :set_project, except: [ :new, :create ]
 
     def new
-      @project = Project.new(tool: :asana_intake, default_branch: "main")
+      @project = IntakeProject.new(default_branch: "main")
       fetch_asana_workspaces
     end
 
     def create
-      @project = Project.new(project_params)
-      @project.tool = :asana_intake
+      @project = IntakeProject.new(project_params)
       @project.environment_configured = true
 
       if @project.save
@@ -26,7 +25,8 @@ module AsanaIntake
     end
 
     def show
-      @requests = @project.requests.where(source: :asana_intake)
+      session[:asana_intake_project_id] = @project.id
+      @requests = @project.intake_requests
       @current_filter = params[:filter] || "all"
 
       case @current_filter
@@ -84,7 +84,7 @@ module AsanaIntake
     private
 
     def set_project
-      @project = Project.find(params[:id])
+      @project = IntakeProject.find(params[:id])
     end
 
     def project_params

@@ -4,6 +4,9 @@ class User < ApplicationRecord
   has_many :project_memberships, dependent: :destroy
   has_many :projects, through: :project_memberships
 
+  has_many :intake_project_memberships, dependent: :destroy
+  has_many :intake_projects, through: :intake_project_memberships
+
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true,
             format: { with: /\A.+@launchpadlab\.com\z/, message: "must be a LaunchPad Lab email" }

@@ -7,7 +7,7 @@ module AsanaIntake
 
     # GET /asana-intake/requests
     def index
-      @requests = current_project.requests.where(source: :asana_intake)
+      @requests = current_project.intake_requests
       @current_filter = params[:filter] || "all"
 
       case @current_filter
@@ -25,14 +25,13 @@ module AsanaIntake
 
     # GET /asana-intake/requests/new
     def new
-      @request = current_project.requests.build
+      @request = current_project.intake_requests.build
     end
 
     # POST /asana-intake/requests
     def create
-      @request = current_project.requests.build(request_params)
+      @request = current_project.intake_requests.build(request_params)
       @request.created_by = current_user
-      @request.source = :asana_intake
       @request.planning_agent_id = session[:asana_intake_agent_id]
       @request.agent_model = session[:asana_intake_model]
 
@@ -45,7 +44,7 @@ module AsanaIntake
 
           # Create the plan record if plan content was provided
           if params[:plan_content].present?
-            @request.plans.create!(
+            @request.intake_plans.create!(
               content: params[:plan_content],
               created_by: current_user
             )
@@ -157,7 +156,7 @@ module AsanaIntake
         return
       end
 
-      plan = @request.latest_plan || @request.plans.build(created_by: current_user)
+      plan = @request.latest_plan || @request.intake_plans.build(created_by: current_user)
 
       if plan.new_record?
         plan.content = plan_content
@@ -178,7 +177,7 @@ module AsanaIntake
     # POST /asana-intake/requests/:id/send_to_asana
     # Push the shaped task to Asana on demand
     def send_to_asana
-      project = @request.project
+      project = @request.intake_project
 
       unless project.asana_configured?
         respond_to do |format|
@@ -189,6 +188,22 @@ module AsanaIntake
             )
           end
           format.html { redirect_to asana_intake_request_path(@request), alert: "Asana is not configured for this project." }
+        end
+        return
+      end
+
+      unless project.asana_access_token.present?
+        respond_to do |format|
+          format.turbo_stream do
+            render turbo_stream: turbo_stream.update(
+              "asana_status_area",
+              html: '<div class="rounded-lg bg-amber-900/30 border border-amber-700/50 px-4 py-3 text-sm text-amber-300">
+                <p class="font-medium">Missing Asana access token</p>
+                <p class="mt-1 text-amber-400/80 text-xs">Set the ASANA_ACCESS_TOKEN environment variable. Get a token at https://app.asana.com/0/developer-console</p>
+              </div>'.html_safe
+            )
+          end
+          format.html { redirect_to asana_intake_request_path(@request), alert: "Missing ASANA_ACCESS_TOKEN environment variable." }
         end
         return
       end
@@ -208,14 +223,30 @@ module AsanaIntake
         end
       rescue StandardError => e
         Rails.logger.error "[Asana Intake] Failed to push to Asana: #{e.class} - #{e.message}"
+        Rails.logger.error e.backtrace&.first(10)&.join("\n")
+
+        error_detail = case e
+        when ::Asana::Client::AuthenticationError
+          "Asana authentication failed — your Personal Access Token may be expired or invalid. Generate a new one at https://app.asana.com/0/developer-console"
+        when ::Asana::Client::NotFoundError
+          "Asana project not found — the configured Project GID may be incorrect. Check Asana Settings."
+        when ::Asana::Client::RateLimitError
+          "Asana rate limit reached. Please wait a moment and try again."
+        else
+          "#{e.class}: #{e.message}"
+        end
+
         respond_to do |format|
           format.turbo_stream do
             render turbo_stream: turbo_stream.update(
               "asana_status_area",
-              html: '<div class="rounded-lg bg-red-900/30 border border-red-700/50 px-4 py-3 text-sm text-red-300">Failed to push to Asana. Please try again.</div>'.html_safe
+              html: %(<div class="rounded-lg bg-red-900/30 border border-red-700/50 px-4 py-3 text-sm text-red-300">
+                <p class="font-medium">Failed to push to Asana</p>
+                <p class="mt-1 text-red-400/80 text-xs">#{ERB::Util.html_escape(error_detail)}</p>
+              </div>).html_safe
             )
           end
-          format.html { redirect_to asana_intake_request_path(@request), alert: "Failed to push to Asana. Please try again." }
+          format.html { redirect_to asana_intake_request_path(@request), alert: "Failed to push to Asana: #{error_detail}" }
         end
       end
     end
@@ -223,7 +254,7 @@ module AsanaIntake
     private
 
     def set_request
-      @request = Request.find(params[:id])
+      @request = IntakeRequest.find(params[:id])
     end
 
     def require_project
@@ -241,7 +272,7 @@ module AsanaIntake
 
     def push_to_asana(request, plan_content)
       result = ::Asana::TaskCreator.new(
-        project: request.project,
+        project: request.intake_project,
         request: request,
         plan_content: plan_content || request.latest_plan&.content
       ).create_task
@@ -276,7 +307,7 @@ module AsanaIntake
           updated_plan = extract_plan_from_agent_response(last_agent_msg["text"])
 
           if updated_plan.present?
-            plan = @request.latest_plan || @request.plans.build(created_by: @request.created_by)
+            plan = @request.latest_plan || @request.intake_plans.build(created_by: @request.created_by)
             plan.content = updated_plan
             plan.save!
 

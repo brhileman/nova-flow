@@ -1,7 +1,7 @@
 <%= render "asana_intake/shared/breadcrumbs", breadcrumbs: [
   { label: "Asana Intake", path: asana_intake_root_path },
-  { label: @request.project.name, path: asana_intake_project_path(@request.project) },
-  { label: @request.numbered_title }
+  { label: @request.intake_project.name, path: asana_intake_project_path(@request.intake_project) },
+  { label: @request.display_title }
 ] %>
 
 <div class="flex flex-col" style="height: calc(100vh - 8rem);">

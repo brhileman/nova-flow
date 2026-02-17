@@ -31,9 +31,6 @@
         </div>
         <div>
           <span class="text-sm font-medium text-white group-hover:text-cyan-400 transition-colors">
-            <% if request.request_number %>
-              <span class="text-slate-400">REQ-<%= request.request_number %>:</span>
-            <% end %>
             <%= request.display_title.truncate(50) %>
           </span>
         </div>

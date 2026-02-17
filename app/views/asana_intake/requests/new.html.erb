@@ -20,7 +20,7 @@
       <%= render "shared/chat_input",
         placeholder: "Be as specific as possible. The intake agent will help clarify details if needed.",
         textarea_name: "original_input",
-        textarea_data: { asana_intake_target: "input" },
+        textarea_data: { asana_intake_target: "input", action: "keydown.enter->asana-intake#handleKeydown" },
         textarea_class: "h-48",
         rows: 1,
         send_type: "button",

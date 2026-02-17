@@ -10,7 +10,7 @@ module AsanaIntake
       return nil unless current_user
 
       @current_project ||= begin
-        scope = current_user.projects.where(tool: :asana_intake)
+        scope = current_user.intake_projects
         if session[:asana_intake_project_id]
           scope.find_by(id: session[:asana_intake_project_id]) || scope.first
         else
@@ -20,8 +20,8 @@ module AsanaIntake
     end
 
     def all_projects
-      return Project.none unless current_user
-      @all_projects ||= current_user.projects.where(tool: :asana_intake).order(:name)
+      return IntakeProject.none unless current_user
+      @all_projects ||= current_user.intake_projects.order(:name)
     end
 
     def require_project
