@@ -13,6 +13,8 @@ class SessionsController < ApplicationController
 
     session[:user_id] = user.id
     redirect_to root_path, notice: "Signed in as #{user.name}"
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to login_path, alert: "Login failed: #{e.record.errors.full_messages.join(', ')}"
   end
 
   def destroy

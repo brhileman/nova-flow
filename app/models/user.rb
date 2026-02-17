@@ -12,15 +12,17 @@ class User < ApplicationRecord
             format: { with: /\A.+@launchpadlab\.com\z/, message: "must be a LaunchPad Lab email" }
   validates :google_uid, uniqueness: true, allow_nil: true
 
-  # Find or create a user from Google OAuth data
+  # Find or create a user from Google OAuth data.
+  # Looks up by google_uid first, then falls back to email to handle
+  # pre-existing users who haven't logged in with Google yet.
   def self.from_google_oauth(auth)
-    where(google_uid: auth.uid).first_or_initialize.tap do |user|
-      user.google_uid = auth.uid
-      user.email = auth.info.email
-      user.name = auth.info.name
-      user.avatar_url = auth.info.image
-      user.save!
-    end
+    user = find_by(google_uid: auth.uid) || find_by(email: auth.info.email) || new
+    user.google_uid = auth.uid
+    user.email = auth.info.email
+    user.name = auth.info.name
+    user.avatar_url = auth.info.image
+    user.save!
+    user
   end
 
   # Display initials for avatar fallback
