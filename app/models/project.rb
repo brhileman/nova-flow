@@ -23,5 +23,4 @@ class Project < ApplicationRecord
   def member?(user)
     project_memberships.exists?(user: user)
   end
-
 end
