@@ -50,11 +50,11 @@
       <% if ENV["ASANA_ACCESS_TOKEN"].blank? %>
         <p class="text-xs text-slate-400 py-2">Set <code class="text-slate-300 bg-slate-900 px-1 rounded">ASANA_ACCESS_TOKEN</code> env var to connect.</p>
       <% elsif @workspace_gid.present? %>
-        <input type="hidden" name="project[asana_workspace_gid]" value="<%= @workspace_gid %>" />
+        <input type="hidden" name="intake_project[asana_workspace_gid]" value="<%= @workspace_gid %>" />
         <% if @workspace_name.present? %>
           <p class="text-xs text-slate-500 mb-2">Workspace: <%= @workspace_name %></p>
         <% end %>
-        <select name="project[asana_project_gid]"
+        <select name="intake_project[asana_project_gid]"
                 class="w-full rounded-lg bg-slate-800 border border-slate-600 text-sm text-white px-3 py-2.5 focus:ring-cyan-500 focus:border-cyan-500">
           <option value="">Select Asana project...</option>
           <% @asana_projects.each do |proj| %>

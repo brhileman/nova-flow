@@ -88,7 +88,7 @@ module AsanaIntake
     end
 
     def project_params
-      params.require(:project).permit(
+      params.require(:intake_project).permit(
         :name, :repo_url, :default_branch,
         :asana_workspace_gid, :asana_project_gid
       )
