@@ -10,13 +10,13 @@ class ApplicationController < ActionController::Base
   end
   helper_method :current_user
 
-  # Get the current project from session, scoped to user's projects
+  # Get the current project from session (any org project, not just memberships)
   def current_project
     return nil unless current_user
 
     @current_project ||= begin
       if session[:current_project_id]
-        current_user.projects.find_by(id: session[:current_project_id]) || current_user.projects.first
+        Project.find_by(id: session[:current_project_id]) || current_user.projects.first
       else
         current_user.projects.first
       end

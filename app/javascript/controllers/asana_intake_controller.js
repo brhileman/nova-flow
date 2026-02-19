@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { filesToApiImages } from "utils/image_helpers"
 
 // Handles the Asana Intake ephemeral flow before a Request record is created
 // Flow: Input -> Processing -> (if clarification needed) Chat -> Create Request -> Push to Asana
@@ -53,8 +54,13 @@ export default class extends Controller {
     this.showProcessing()
 
     try {
+      // Convert any attached images to base64 for the Cursor API
+      const imageFiles = this.getSelectedImageFiles()
+      const images = imageFiles.length > 0 ? await filesToApiImages(imageFiles) : []
+
       const body = { original_input: input }
       if (model) body.model = model
+      if (images.length > 0) body.images = images
 
       const response = await fetch("/asana-intake/intake/start", {
         method: "POST",
@@ -331,6 +337,17 @@ export default class extends Controller {
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     html = html.replace(/\n/g, '<br>')
     return html
+  }
+
+  // Collect image files from the image-upload controller nested inside this element.
+  // We read from the controller's internal files array (not the input element)
+  // because image-upload resets the input after each selection to allow re-picks.
+  getSelectedImageFiles() {
+    const uploadEl = this.element.querySelector('[data-controller="image-upload"]')
+    if (!uploadEl) return []
+
+    const uploadController = this.application.getControllerForElementAndIdentifier(uploadEl, "image-upload")
+    return uploadController?.files || []
   }
 
   get csrfToken() {

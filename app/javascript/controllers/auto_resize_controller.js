@@ -12,7 +12,10 @@ export default class extends Controller {
   // Called on input event
   resize() {
     this.element.style.height = "auto"
-    this.element.style.height = `${this.element.scrollHeight}px`
+    const newHeight = this.element.scrollHeight
+    if (newHeight > 0) {
+      this.element.style.height = `${newHeight}px`
+    }
   }
 
   // Called on Enter keydown - submits the parent form (Shift+Enter inserts newline)

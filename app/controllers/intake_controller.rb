@@ -13,11 +13,14 @@ class IntakeController < ApplicationController
       return
     end
 
+    images = parse_intake_images(params[:images])
+
     begin
       agent = Agents::EphemeralIntakeAgent.new(
         project: current_project,
         original_input: original_input,
-        model: params[:model].presence
+        model: params[:model].presence,
+        images: images
       )
       agent.launch
 
@@ -132,6 +135,26 @@ class IntakeController < ApplicationController
   def require_project
     unless current_project
       render json: { success: false, error: "No project selected." }, status: :unprocessable_entity
+    end
+  end
+
+  # Parse and validate images from the client (pass-through, no storage needed).
+  # Expects an array of { data: "base64...", dimension: { width:, height: } }.
+  def parse_intake_images(raw_images)
+    return [] if raw_images.blank?
+
+    raw_images.first(5).filter_map do |img|
+      next unless img.is_a?(ActionController::Parameters) || img.is_a?(Hash)
+      next unless img[:data].present?
+
+      entry = { data: img[:data].to_s }
+      if img[:dimension].present?
+        entry[:dimension] = {
+          width: img[:dimension][:width].to_i,
+          height: img[:dimension][:height].to_i
+        }
+      end
+      entry
     end
   end
 

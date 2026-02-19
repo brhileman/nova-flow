@@ -35,6 +35,44 @@
           send_data: { intake_target: "submitButton", action: "click->intake#submit" },
           models: CursorApi::ModelsCache.available_models %>
       </div>
+
+      <%# Image upload (optional) %>
+      <div class="mt-4" data-controller="image-upload">
+        <input type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp"
+               class="hidden"
+               data-image-upload-target="input"
+               data-action="change->image-upload#selectFiles" />
+
+        <%# Drop zone %>
+        <div data-image-upload-target="dropzone"
+             data-action="dragover->image-upload#dragOver dragenter->image-upload#dragOver dragleave->image-upload#dragLeave drop->image-upload#drop"
+             class="border border-dashed border-slate-600 rounded-lg transition-colors">
+
+          <%# Empty state %>
+          <div data-image-upload-target="emptyState" class="flex items-center gap-3 px-4 py-3">
+            <svg class="w-5 h-5 text-slate-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
+            </svg>
+            <span class="text-sm text-slate-500">
+              Drag & drop images or
+              <button type="button" data-action="click->image-upload#triggerInput" class="text-cyan-400 hover:text-cyan-300 underline cursor-pointer">browse</button>
+            </span>
+            <span class="text-xs text-slate-600 ml-auto">PNG, JPEG, GIF, WebP &middot; Max 5</span>
+          </div>
+
+          <%# Add more button (shown when files exist) %>
+          <div data-image-upload-target="addMoreButton" class="hidden px-4 py-2">
+            <button type="button" data-action="click->image-upload#triggerInput"
+                    class="text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer">+ Add more images</button>
+          </div>
+        </div>
+
+        <%# Previews grid %>
+        <div data-image-upload-target="previews" class="grid grid-cols-5 gap-2 mt-2"></div>
+
+        <%# File counter %>
+        <p data-image-upload-target="counter" class="hidden text-xs text-slate-500 mt-1"></p>
+      </div>
     </div>
   </div>
   

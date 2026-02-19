@@ -1,0 +1,53 @@
+<%# Expandable comment sidebar - sits alongside the content panel %>
+<% team_comments = request.comments.team.order(:created_at) %>
+
+<div class="flex flex-col flex-1 min-h-0 overflow-hidden">
+  <%# Header %>
+  <div class="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-700">
+    <div class="flex items-center gap-2">
+      <h3 class="text-sm font-semibold text-white">Comments</h3>
+      <span id="comment_sidebar_count_<%= request.id %>" class="px-1.5 py-0.5 bg-slate-700 rounded text-xs text-slate-300">
+        <%= team_comments.count %>
+      </span>
+    </div>
+    <button type="button"
+            data-action="click->comment-sidebar#close"
+            class="p-1 text-slate-400 hover:text-white rounded transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <%# Comments list - scrollable %>
+  <div id="team_comments_list_<%= request.id %>" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+    <%= render "comments_list", request: request %>
+  </div>
+
+  <%# Comment input - fixed at bottom %>
+  <div class="flex-shrink-0 border-t border-slate-700 p-3">
+    <%= form_with url: team_comment_request_path(request),
+                  method: :post,
+                  data: {
+                    controller: "team-comment-form",
+                    turbo_frame: "_top"
+                  },
+                  class: "space-y-2" do |f| %>
+      <%= f.text_area :message,
+                      placeholder: "Write a comment...",
+                      rows: 3,
+                      autocomplete: "off",
+                      data: {
+                        team_comment_form_target: "input",
+                        controller: "auto-resize",
+                        action: "input->auto-resize#resize keydown.enter->team-comment-form#submit"
+                      },
+                      class: "w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 resize-none focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent" %>
+      <div class="flex justify-end">
+        <%= f.submit "Post",
+                     data: { team_comment_form_target: "button" },
+                     class: "px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" %>
+      </div>
+    <% end %>
+  </div>
+</div>

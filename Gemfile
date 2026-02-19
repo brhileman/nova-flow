@@ -37,6 +37,7 @@ gem "aasm"                    # State machine for request workflow
 gem "faraday"                 # HTTP client for Cursor API
 gem "thor"                    # CLI framework
 gem "redcarpet"               # Markdown rendering for agent responses
+gem "cloudinary"              # Cloud image storage (ActiveStorage backend)
 
 # Authentication
 gem "omniauth"

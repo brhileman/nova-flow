@@ -6,10 +6,5 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# Use this for production with cloud storage (e.g., S3, GCS)
-# amazon:
-#   service: S3
-#   access_key_id: <%= Rails.application.credentials.dig(:aws, :access_key_id) %>
-#   secret_access_key: <%= Rails.application.credentials.dig(:aws, :secret_access_key) %>
-#   region: us-east-1
-#   bucket: your-bucket-name
+cloudinary:
+  service: Cloudinary

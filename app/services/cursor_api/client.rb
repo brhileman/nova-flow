@@ -24,12 +24,13 @@ module CursorApi
     # @param repo_url [String] GitHub repository URL
     # @param ref [String] Git branch/ref (default: 'main')
     # @param auto_create_pr [Boolean] Whether to auto-create PR
-    # @param images [Array<Hash>] Optional array of images, each with :url key
+    # @param images [Array<Hash>] Optional images. Each hash must have :data (raw base64 string)
+    #   and optionally :dimension ({ width:, height: }). Max 5, raster formats only (PNG/JPEG/GIF/WebP).
     # @param model [String, nil] LLM model to use (e.g. 'claude-4-sonnet'). Omit for auto-selection.
     # @return [Hash] Agent response with id, status, etc.
     def create_agent(prompt:, repo_url:, ref: "main", auto_create_pr: false, images: [], model: nil)
       prompt_payload = { text: prompt }
-      prompt_payload[:images] = images.map { |img| { url: img[:url] } } if images.any?
+      prompt_payload[:images] = format_images(images) if images.any?
 
       payload = {
         prompt: prompt_payload,
@@ -46,11 +47,11 @@ module CursorApi
     # Send follow-up message to existing agent
     # @param agent_id [String] The agent ID (bc_xxx)
     # @param prompt [String] The follow-up message
-    # @param images [Array<Hash>] Optional array of images, each with :url key
+    # @param images [Array<Hash>] Optional images (same format as create_agent)
     # @return [Hash] Response
     def followup(agent_id, prompt:, images: [])
       prompt_payload = { text: prompt }
-      prompt_payload[:images] = images.map { |img| { url: img[:url] } } if images.any?
+      prompt_payload[:images] = format_images(images) if images.any?
 
       response = @conn.post("agents/#{agent_id}/followup", {
         prompt: prompt_payload
@@ -103,6 +104,14 @@ module CursorApi
     end
 
     private
+
+    def format_images(images)
+      images.map do |img|
+        entry = { data: img[:data] }
+        entry[:dimension] = img[:dimension] if img[:dimension]
+        entry
+      end
+    end
 
     def handle_response(response)
       case response.status

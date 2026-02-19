@@ -173,7 +173,7 @@ class RequestsController < ApplicationController
     if message.blank?
       respond_to do |format|
         format.turbo_stream { head :unprocessable_entity }
-        format.html { redirect_to request_path(@request, panel: "comments"), alert: "Comment cannot be blank." }
+        format.html { redirect_to request_path(@request), alert: "Comment cannot be blank." }
       end
       return
     end
@@ -189,11 +189,13 @@ class RequestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
+        comment_count = @request.comments.team.count
         render turbo_stream: [
-          turbo_stream.update("team_comments_list_#{@request.id}", partial: "comments_list", locals: { request: @request })
+          turbo_stream.update("team_comments_list_#{@request.id}", partial: "comments_list", locals: { request: @request }),
+          turbo_stream.update("comment_sidebar_count_#{@request.id}", html: comment_count.to_s)
         ]
       end
-      format.html { redirect_to request_path(@request, panel: "comments") }
+      format.html { redirect_to request_path(@request) }
     end
   end
 

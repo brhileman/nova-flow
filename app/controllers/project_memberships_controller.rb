@@ -35,6 +35,16 @@ class ProjectMembershipsController < ApplicationController
     end
   end
 
+  # POST /projects/:project_id/memberships/join
+  def join
+    if @project.member?(current_user)
+      redirect_to project_path(@project), notice: "You are already a member."
+    else
+      @project.add_member(current_user)
+      redirect_to project_path(@project), notice: "You have joined #{@project.name}."
+    end
+  end
+
   # DELETE /projects/:project_id/memberships/:id
   def destroy
     membership = @project.project_memberships.find(params[:id])

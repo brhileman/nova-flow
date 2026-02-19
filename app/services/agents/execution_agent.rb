@@ -77,14 +77,18 @@ module Agents
       prompt
     end
 
-    # Get design images for the API call
-    # @return [Array<Hash>] Array of image hashes with :url keys
+    # Get design images as base64 for the Cursor API
+    # @return [Array<Hash>] Array of image hashes with :data (base64) and optional :dimension
     def design_images
       guidance = @request.design_guidance
       return [] unless guidance&.images&.attached?
 
       guidance.images.map do |image|
-        { url: Rails.application.routes.url_helpers.rails_blob_url(image, only_path: false) }
+        entry = { data: Base64.strict_encode64(image.download) }
+        if image.metadata["width"] && image.metadata["height"]
+          entry[:dimension] = { width: image.metadata["width"], height: image.metadata["height"] }
+        end
+        entry
       end
     end
 
@@ -125,6 +129,10 @@ module Agents
             prompt += " - #{link.description}" if link.description.present?
             prompt += "\n"
           end
+        end
+
+        if design_guidance.images.attached?
+          prompt += "\n\nDesign screenshots are attached to this message. Use them as visual reference for the UI implementation."
         end
       end
 

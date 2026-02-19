@@ -23,7 +23,11 @@ Rails.application.routes.draw do
     end
 
     # Project team members
-    resources :memberships, controller: "project_memberships", only: [ :create, :destroy ]
+    resources :memberships, controller: "project_memberships", only: [ :create, :destroy ] do
+      collection do
+        post :join
+      end
+    end
 
     # Request groups for organizing requests (kanban sections)
     resources :request_groups, only: [ :create, :destroy, :update ] do

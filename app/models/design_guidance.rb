@@ -23,12 +23,17 @@ class DesignGuidance < ApplicationRecord
     images.attached? || specifications.present? || figma_links.any?
   end
 
-  # Get image URLs for API consumption (returns array of public URLs)
-  def image_urls
+  # Get images as base64 for Cursor API consumption
+  # @return [Array<Hash>] Each with :data (base64 string) and optional :dimension
+  def images_for_api
     return [] unless images.attached?
 
     images.map do |image|
-      Rails.application.routes.url_helpers.rails_blob_url(image, only_path: false)
+      entry = { data: Base64.strict_encode64(image.download) }
+      if image.metadata["width"] && image.metadata["height"]
+        entry[:dimension] = { width: image.metadata["width"], height: image.metadata["height"] }
+      end
+      entry
     end
   end
 

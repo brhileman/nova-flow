@@ -1,9 +1,9 @@
 <%# Home page sidebar — project navigation %>
 <aside class="w-64 flex-shrink-0 border-r border-slate-700 flex flex-col">
-  <%# Projects list %>
   <div class="flex-1 overflow-y-auto px-4 py-5">
+    <%# Your Projects %>
     <div class="flex items-center justify-between mb-3 px-1">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Projects</h2>
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Your Projects</h2>
       <%= link_to new_project_path,
                   class: "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-700 transition-colors",
                   title: "New Project" do %>
@@ -13,13 +13,31 @@
         <span>New</span>
       <% end %>
     </div>
-    <nav class="space-y-1.5">
-      <% projects.each do |project| %>
+    <nav class="space-y-1.5 mb-6">
+      <% your_projects.each do |project| %>
         <%= link_to project_path(project),
                     class: "block rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-700 hover:border-slate-600 hover:text-white transition-colors" do %>
           <span class="truncate block"><%= project.name %></span>
         <% end %>
       <% end %>
+      <% if your_projects.empty? %>
+        <p class="text-xs text-slate-600 px-1">No projects yet</p>
+      <% end %>
     </nav>
+
+    <%# All Projects %>
+    <% if other_projects.any? %>
+      <div class="border-t border-slate-700 pt-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3 px-1">All Projects</h2>
+        <nav class="space-y-1">
+          <% other_projects.each do |project| %>
+            <%= link_to project_path(project),
+                        class: "block rounded-lg px-3.5 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors" do %>
+              <span class="truncate block"><%= project.name %></span>
+            <% end %>
+          <% end %>
+        </nav>
+      </div>
+    <% end %>
   </div>
 </aside>

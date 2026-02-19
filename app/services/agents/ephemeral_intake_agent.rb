@@ -11,10 +11,11 @@ module Agents
 
     INSTRUCTIONS = IntakeAgent::INSTRUCTIONS
 
-    def initialize(project:, original_input:, model: nil)
+    def initialize(project:, original_input:, model: nil, images: [])
       @project = project
       @original_input = original_input
       @model = model
+      @images = images
       @client = CursorApi::Client.new
       @agent_id = nil
     end
@@ -31,7 +32,8 @@ module Agents
         prompt: build_prompt,
         repo_url: @project.repo_url,
         ref: @project.default_branch || "main",
-        auto_create_pr: false,  # Ephemeral agent never creates PRs
+        auto_create_pr: false,
+        images: @images,
         model: @model
       )
 

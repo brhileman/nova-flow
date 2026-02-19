@@ -1,5 +1,6 @@
 <%# Content panel - Column 3 of the new layout %>
-<%# Renders different content based on active_panel: 'plan', 'design', 'technical', 'comments', or 'build' %>
+<%# Renders different content based on active_panel: 'plan', 'design', 'technical', or 'build' %>
+<%# Team comments are now in the expandable sidebar (see _comment_sidebar.html.erb) %>
 
 <div class="flex-1 flex flex-col px-6 pt-6 pb-8 overflow-hidden">
   <% case active_panel %>
@@ -19,16 +20,14 @@
       <%= render "technical_guidance_form", request: request %>
     </div>
     
-  <% when 'comments' %>
-    <%# Team Comments view %>
-    <%= render "comments_panel", request: request %>
-    
   <% when 'build' %>
     <%# Build Log view %>
     <%= render "build_log_panel", request: request, conversation: @conversation %>
     
   <% else %>
     <%# Default to plan view %>
-    <%= render "plan_editor", request: request %>
+    <div id="plan_editor_panel" class="flex-1 flex flex-col min-h-0">
+      <%= render "plan_editor", request: request %>
+    </div>
   <% end %>
 </div>
