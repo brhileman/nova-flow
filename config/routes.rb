@@ -96,7 +96,7 @@ Rails.application.routes.draw do
   # ========================================
   # Nova Flow (main application)
   # ========================================
-  resources :requests, only: [ :index, :show, :new, :create ] do
+  resources :requests, only: [ :index, :show, :new, :create, :destroy ] do
     collection do
       patch :reorder    # Bulk update positions for drag-and-drop
     end

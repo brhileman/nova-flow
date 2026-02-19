@@ -91,9 +91,8 @@ module GithubApi
       data = handle_response(response)
       suites = data["check_suites"] || []
 
-      return "pending" if suites.empty?
+      return nil if suites.empty?
 
-      # If any suite failed, overall is failure
       conclusions = suites.map { |s| s["conclusion"] }.compact
       return "pending" if conclusions.empty?
 
@@ -113,7 +112,7 @@ module GithubApi
       pr_data = fetch_pr(pr_url)
       review_status = fetch_reviews(pr_url)
 
-      checks_status = "pending"
+      checks_status = nil
       if pr_data[:head_sha].present?
         parsed = self.class.parse_pr_url(pr_url)
         checks_status = fetch_check_suites(parsed[:owner], parsed[:repo], pr_data[:head_sha])

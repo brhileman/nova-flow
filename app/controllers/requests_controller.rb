@@ -3,7 +3,7 @@
 class RequestsController < ApplicationController
   include RequestFiltering
 
-  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_assignee, :update_dependencies, :build, :update_plan, :fix_ci, :move ]
+  before_action :set_request, only: [ :show, :poll, :comment, :team_comment, :update_group, :update_priority, :update_assignee, :update_dependencies, :build, :update_plan, :fix_ci, :move, :destroy ]
   before_action :require_project, only: [ :index, :new, :create ]
 
   # GET /requests
@@ -95,6 +95,14 @@ class RequestsController < ApplicationController
       format.html { redirect_to new_request_path, alert: "Failed to create request. Please try again." }
       format.json { render json: { success: false, errors: [ "An unexpected error occurred. Please try again." ] }, status: :internal_server_error }
     end
+  end
+
+  # DELETE /requests/:id
+  def destroy
+    project = @request.project
+    @request.destroy
+
+    redirect_to project_path(project), notice: "Request deleted.", status: :see_other
   end
 
   # POST /requests/:id/comment
