@@ -121,6 +121,13 @@ export default class extends Controller {
         return
       }
 
+      // Record the current message count so polling can detect stale responses.
+      // We need at least one MORE message (the agent's response) beyond the current
+      // DOM count before accepting a terminal status like needs_clarification.
+      const thinkingEl = document.getElementById("thinking-indicator")
+      const currentCount = this.messagesTarget.children.length - (thinkingEl ? 1 : 0)
+      this.messageCountAtFollowup = currentCount + 1
+
       // Show thinking indicator while waiting for agent response
       this.addThinkingIndicator()
 
@@ -172,10 +179,18 @@ export default class extends Controller {
 
       // Update messages if in chat mode
       if (data.status === "needs_clarification") {
+        // Race condition guard: after sending a follow-up, the server may
+        // briefly return the stale needs_clarification from the PREVIOUS turn.
+        // Don't stop polling until the conversation has actually grown.
+        if (this.messageCountAtFollowup && data.messages.length < this.messageCountAtFollowup) {
+          return
+        }
+        this.messageCountAtFollowup = null
         this.updateMessages(data.messages)
         this.showChat()
         this.stopPolling()
       } else if (data.status === "plan_ready") {
+        this.messageCountAtFollowup = null
         this.stopPolling()
         this.removeThinkingIndicator()
         this.createRequest(data.plan_content)

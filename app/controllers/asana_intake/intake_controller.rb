@@ -51,6 +51,16 @@ module AsanaIntake
 
       begin
         client = CursorApi::Client.new
+
+        # Race condition guard (same pattern as technical_guidances_controller):
+        # Record the current message count BEFORE sending the follow-up.
+        # After followup(), the agent status may still be FINISHED from the
+        # previous turn, and the conversation may not yet include our new message.
+        # Polling must wait until the conversation grows past this count.
+        conversation = client.get_conversation(agent_id)
+        current_count = (conversation["messages"] || []).length
+        session[:asana_intake_message_count_at_followup] = current_count + 1
+
         client.followup(agent_id, prompt: message_text)
         render json: { success: true }
       rescue CursorApi::Client::Error => e
@@ -77,6 +87,17 @@ module AsanaIntake
         messages = conversation["messages"] || []
 
         intake_status = determine_intake_status(status_str, messages)
+
+        # Race condition guard: after a followup, the conversation API may still
+        # return stale data from the previous turn. Don't accept a terminal status
+        # until the conversation has grown past the count we recorded at followup time.
+        if session[:asana_intake_message_count_at_followup]
+          if messages.length <= session[:asana_intake_message_count_at_followup]
+            intake_status = "processing"
+          else
+            session.delete(:asana_intake_message_count_at_followup)
+          end
+        end
 
         response = {
           success: true,
