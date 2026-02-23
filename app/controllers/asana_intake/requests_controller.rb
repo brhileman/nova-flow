@@ -97,6 +97,13 @@ module AsanaIntake
       @followup_sent = false
       if @request.planning_agent_id.present?
         begin
+          client = CursorApi::Client.new
+          # Guard against stale poll responses from the previous turn by
+          # recording message count before sending this follow-up.
+          conversation = client.get_conversation(@request.planning_agent_id)
+          current_count = (conversation["messages"] || []).length
+          session[followup_message_count_session_key] = current_count + 1
+
           agent = Agents::PlanRefinementAgent.new(@request)
           agent.followup(message)
           @followup_sent = true
@@ -296,6 +303,14 @@ module AsanaIntake
         conv = client.get_conversation(@request.planning_agent_id)
         messages = conv["messages"] || []
 
+        # Race condition guard: Cursor may briefly report the previous turn's
+        # finished state before the new follow-up appears in conversation.
+        followup_count = session[followup_message_count_session_key]
+        if followup_count.present?
+          return if messages.length <= followup_count
+          session.delete(followup_message_count_session_key)
+        end
+
         # If the last message is from the user (a followup we just sent),
         # the agent hasn't responded yet — keep polling
         last_message = messages.last
@@ -343,6 +358,10 @@ module AsanaIntake
       end
 
       nil
+    end
+
+    def followup_message_count_session_key
+      :"asana_intake_request_#{@request.id}_message_count_at_followup"
     end
   end
 end
